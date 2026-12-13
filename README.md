@@ -13,7 +13,7 @@ It's like PopClip, but you decide exactly what shows up, with no code or with a 
 
 [Demo](https://github.com/user-attachments/assets/1411cd1e-2a5b-4681-94ef-73efdbd4dae2)
 
-Requires macOS 15 or later · [Download the latest release](https://github.com/tanin47/tip/releases/latest) · Formerly *Universal Tip* · As featured on [Hacker News](https://news.ycombinator.com/item?id=22919843), [ifun.de](https://www.ifun.de/nerd-spielzeug-universal-tip-programmierbarer-tooltip-fuer-macos-152982/), and [AAPL Ch.](https://applech2.com/archives/post-90727.html?amp=1)
+Requires macOS 15 or later · [Get it on the Mac App Store](https://apps.apple.com/us/app/programmable-tooltip/id1495732622?mt=12) · [Download the latest release](https://github.com/tanin47/tip/releases/latest) · Formerly *Universal Tip* · As featured on [Hacker News](https://news.ycombinator.com/item?id=22919843), [ifun.de](https://www.ifun.de/nerd-spielzeug-universal-tip-programmierbarer-tooltip-fuer-macos-152982/), and [AAPL Ch.](https://applech2.com/archives/post-90727.html?amp=1)
 
 [Why Tip](#why-tip) · [Examples](#examples) · [Installation](#installation) · [Set up your shortcut](#set-up-your-shortcut) · [Usage](#usage) · [Make your own tips](#make-your-own-tips) · [Privacy](#privacy) · [FAQ](#faq)
 
@@ -70,7 +70,9 @@ These examples come from the [example provider script](./scripts/provider.script
 Installation
 -------------
 
-1. Install with [Homebrew](https://brew.sh):
+1. Install from the [Mac App Store](https://apps.apple.com/us/app/programmable-tooltip/id1495732622?mt=12), which keeps it up to date.
+
+   Or install with [Homebrew](https://brew.sh):
 
    ```sh
    brew install programmabletooltip
