@@ -70,7 +70,7 @@ These examples come from the [example provider script](./scripts/provider.script
 Installation
 -------------
 
-1. Install with [Homebrew](https://brew.sh) ([formula](https://formulae.brew.sh/cask/programmabletooltip)):
+1. Install with [Homebrew](https://formulae.brew.sh/cask/programmabletooltip):
 
    ```sh
    brew install programmabletooltip
