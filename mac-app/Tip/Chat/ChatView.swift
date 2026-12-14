@@ -275,7 +275,6 @@ private struct ChatMessageRow: View {
         case .assistant:
             VStack(alignment: .leading, spacing: 6) {
                 MarkdownView(message.text)
-                    .textSelection(.enabled)
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 if !isStreaming {
