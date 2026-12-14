@@ -373,6 +373,20 @@ final class TipUITests: XCTestCase {
         XCTAssertFalse(scrollView.frame.contains(firstMessage.frame))
     }
 
+    func testChatOpensCenteredOnTheScreen() {
+        launch(withName: "chat_provider")
+        popovers.click(rowIndex: 0)
+
+        let window = app.windows["Revise TestInput"]
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        // Accessibility frames start at the top-left corner of the main screen, so compare with the main screen's.
+        let screen = NSScreen.main!.frame
+        XCTAssertEqual(screen.midX, window.frame.midX, accuracy: 2)
+        // A little above the middle, like a new macOS window.
+        XCTAssertLessThan(window.frame.midY, screen.midY)
+        XCTAssertGreaterThan(window.frame.minY, screen.minY)
+    }
+
     func testChatShowsTheScriptError() {
         launch(withName: "chat_provider")
         popovers.click(rowIndex: 0)
