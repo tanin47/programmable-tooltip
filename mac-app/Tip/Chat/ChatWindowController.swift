@@ -15,7 +15,7 @@ final class ChatWindowController: NSWindowController, NSWindowDelegate {
 
     private let presenter: ChatPresenter
 
-    /// Opens a chat for an `ai_chat` tip, near the mouse pointer.
+    /// Opens a chat for an `ai_chat` tip, on the screen with the mouse pointer.
     @MainActor
     static func open(for tip: Tip) {
         let backend: ChatBackend
@@ -53,7 +53,7 @@ final class ChatWindowController: NSWindowController, NSWindowDelegate {
 
         let size = NSSize(width: 480, height: 520)
         let window = NSWindow(
-            contentRect: NSRect(origin: Self.origin(for: size), size: size),
+            contentRect: NSRect(origin: .zero, size: size),
             styleMask: [.titled, .closable, .resizable, .miniaturizable],
             backing: .buffered,
             defer: false
@@ -62,6 +62,7 @@ final class ChatWindowController: NSWindowController, NSWindowDelegate {
         window.isReleasedWhenClosed = false
         window.collectionBehavior = [.moveToActiveSpace]
         window.setAccessibilityIdentifier("chat-window")
+        Self.center(window)
 
         super.init(window: window)
 
@@ -75,15 +76,18 @@ final class ChatWindowController: NSWindowController, NSWindowDelegate {
         fatalError("init(coder:) has not been implemented")
     }
 
-    /// Puts the window's top-left corner at the mouse pointer, moved inside the screen it's on.
-    private static func origin(for size: NSSize) -> NSPoint {
+    /// Puts the window where macOS puts a new window: centered left to right, and a little above the middle, on the
+    /// screen with the mouse pointer.
+    private static func center(_ window: NSWindow) {
         let mouse = NSEvent.mouseLocation
-        let screen = NSScreen.screens.first { NSMouseInRect(mouse, $0.frame, false) } ?? NSScreen.main
-        guard let visible = screen?.visibleFrame else { return mouse }
-
-        let x = min(max(mouse.x, visible.minX), visible.maxX - size.width)
-        let y = min(max(mouse.y - size.height, visible.minY), visible.maxY - size.height)
-        return NSPoint(x: x, y: y)
+        guard let screen = NSScreen.screens.first(where: { NSMouseInRect(mouse, $0.frame, false) }) ?? NSScreen.main
+        else { return }
+        // Move the window onto that screen first, since `center()` centers it on the screen it's on.
+        let visible = screen.visibleFrame
+        window.setFrameOrigin(
+            NSPoint(x: visible.midX - window.frame.width / 2, y: visible.midY - window.frame.height / 2)
+        )
+        window.center()
     }
 
     func windowWillClose(_ notification: Notification) {
