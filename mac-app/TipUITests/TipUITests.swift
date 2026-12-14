@@ -188,7 +188,7 @@ final class TipUITests: XCTestCase {
         XCTAssertTrue(window.waitForExistence(timeout: 5))
         XCTAssertTrue(window.staticTexts["Please revise TestInput"].waitForExistence(timeout: 3))
 
-        let reply = window.staticTexts.matching(identifier: "chat-reply").element(boundBy: 0)
+        let reply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 0)
         waitFor(reply, "value == 'Revised TestInput'", timeout: 5)
 
         window.buttons["chat-copy"].firstMatch.click()
@@ -199,7 +199,7 @@ final class TipUITests: XCTestCase {
         input.typeText("Shorter\r")
 
         XCTAssertTrue(window.staticTexts["Shorter"].waitForExistence(timeout: 3))
-        let secondReply = window.staticTexts.matching(identifier: "chat-reply").element(boundBy: 1)
+        let secondReply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 1)
         waitFor(secondReply, "value == 'Reply to Shorter in session-1'", timeout: 5)
     }
 
@@ -209,7 +209,7 @@ final class TipUITests: XCTestCase {
 
         let window = app.windows["Revise TestInput"]
         XCTAssertTrue(window.waitForExistence(timeout: 5))
-        let reply = window.staticTexts.matching(identifier: "chat-reply").element(boundBy: 0)
+        let reply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 0)
         waitFor(reply, "value == 'Revised TestInput'", timeout: 5)
 
         let input = window.textViews["chat-input"]
@@ -221,7 +221,7 @@ final class TipUITests: XCTestCase {
 
         input.typeKey(.return, modifierFlags: [])
         XCTAssertTrue(window.staticTexts["First\nSecond"].waitForExistence(timeout: 3))
-        let secondReply = window.staticTexts.matching(identifier: "chat-reply").element(boundBy: 1)
+        let secondReply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 1)
         waitUntil(
             NSPredicate(format: "value == %@", "Reply to First\nSecond in session-1"),
             secondReply,
@@ -238,23 +238,40 @@ final class TipUITests: XCTestCase {
 
         let window = app.windows["Revise TestInput"]
         XCTAssertTrue(window.waitForExistence(timeout: 5))
-        let reply = window.staticTexts.matching(identifier: "chat-reply").element(boundBy: 0)
+        let reply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 0)
         waitFor(reply, "value == 'Revised TestInput'", timeout: 5)
 
         let input = window.textViews["chat-input"]
         input.click()
         input.typeText("markdown\r")
 
-        // Each block is its own text, without the markdown syntax.
-        XCTAssertTrue(window.staticTexts["Heading"].waitForExistence(timeout: 5))
-        XCTAssertTrue(window.staticTexts["Some bold text and code.\nA second line."].exists)
-        XCTAssertTrue(window.staticTexts["First item"].exists)
-        XCTAssertTrue(window.staticTexts["•"].exists)
-        XCTAssertTrue(window.staticTexts["2."].exists)
-        XCTAssertTrue(window.staticTexts["A quote"].exists)
-        XCTAssertTrue(window.staticTexts["let x = 1"].exists)
-        XCTAssertTrue(window.staticTexts["Value"].exists)
-        XCTAssertFalse(window.staticTexts["# Heading"].exists)
+        // The whole reply is one text, so a selection can go across blocks, without the markdown syntax.
+        let markdownReply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 1)
+        waitFor(markdownReply, "value BEGINSWITH 'Heading'", timeout: 5)
+        XCTAssertEqual(
+            [
+                "Heading",
+                "Some bold text and code.",
+                "A second line.",
+                "\t•\tFirst item",
+                "\t•\tSecond item",
+                "\t1.\tOne",
+                "\t2.\tTwo",
+                "A quote",
+                "let x = 1",
+                "Name",
+                "Value",
+                "a",
+                "1",
+            ].joined(separator: "\n"),
+            markdownReply.value as? String
+        )
+
+        // A code block has a button that copies its code.
+        let copyCode = window.buttons["chat-code-copy"]
+        XCTAssertTrue(copyCode.exists)
+        copyCode.click()
+        assertPasteboard("let x = 1")
     }
 
     func testChatShowsTheActivityUntilTheReplyArrives() {
@@ -263,7 +280,7 @@ final class TipUITests: XCTestCase {
 
         let window = app.windows["Revise TestInput"]
         XCTAssertTrue(window.waitForExistence(timeout: 5))
-        let reply = window.staticTexts.matching(identifier: "chat-reply").element(boundBy: 0)
+        let reply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 0)
         waitFor(reply, "value == 'Revised TestInput'", timeout: 5)
 
         let input = window.textViews["chat-input"]
@@ -271,7 +288,10 @@ final class TipUITests: XCTestCase {
         input.typeText("activity\r")
 
         XCTAssertTrue(window.staticTexts["Reading notes.txt"].waitForExistence(timeout: 3))
-        XCTAssertTrue(window.staticTexts["Done reading"].waitForExistence(timeout: 5))
+        XCTAssertTrue(
+            window.textViews.matching(NSPredicate(format: "value == %@", "Done reading")).firstMatch
+                .waitForExistence(timeout: 5)
+        )
         waitFor(window.staticTexts["Reading notes.txt"], "exists == false")
     }
 
@@ -281,7 +301,7 @@ final class TipUITests: XCTestCase {
 
         let window = app.windows["Revise TestInput"]
         XCTAssertTrue(window.waitForExistence(timeout: 5))
-        let reply = window.staticTexts.matching(identifier: "chat-reply").element(boundBy: 0)
+        let reply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 0)
         waitFor(reply, "value == 'Revised TestInput'", timeout: 5)
         // The short first message isn't collapsed.
         XCTAssertFalse(window.links["chat-expand"].exists)
@@ -317,7 +337,7 @@ final class TipUITests: XCTestCase {
 
         let window = app.windows["Revise TestInput"]
         XCTAssertTrue(window.waitForExistence(timeout: 5))
-        let reply = window.staticTexts.matching(identifier: "chat-reply").element(boundBy: 0)
+        let reply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 0)
         waitFor(reply, "value == 'Revised TestInput'", timeout: 5)
 
         let input = window.textViews["chat-input"]
@@ -325,8 +345,8 @@ final class TipUITests: XCTestCase {
         input.typeText("stream\r")
 
         let scrollView = window.scrollViews.firstMatch
-        // Each streamed line is a paragraph of its own.
-        XCTAssertTrue(window.staticTexts["Streamed line 15"].waitForExistence(timeout: 5))
+        let streamedReply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 1)
+        waitFor(streamedReply, "value CONTAINS 'Streamed line 15'", timeout: 5)
 
         // Scroll back up to the first message while the reply still streams.
         scrollView.scroll(byDeltaX: 0, deltaY: 5000)
@@ -339,14 +359,15 @@ final class TipUITests: XCTestCase {
         XCTAssertTrue(scrollView.frame.contains(firstMessage.frame))
 
         // The chat stays where you scrolled to until the reply ends.
-        XCTAssertTrue(window.staticTexts["Streamed line 40"].waitForExistence(timeout: 10))
+        waitFor(streamedReply, "value CONTAINS 'Streamed line 40'", timeout: 10)
         XCTAssertTrue(window.buttons["chat-send"].waitForExistence(timeout: 3))
         XCTAssertTrue(scrollView.frame.contains(firstMessage.frame))
 
         // Sending a message goes back to the bottom.
         input.click()
         input.typeText("Shorter\r")
-        let lastReply = window.staticTexts["Reply to Shorter in session-1"].firstMatch
+        let lastReply = window.textViews.matching(NSPredicate(format: "value == %@", "Reply to Shorter in session-1"))
+            .firstMatch
         XCTAssertTrue(lastReply.waitForExistence(timeout: 5))
         XCTAssertTrue(scrollView.frame.contains(lastReply.frame))
         XCTAssertFalse(scrollView.frame.contains(firstMessage.frame))
@@ -358,7 +379,7 @@ final class TipUITests: XCTestCase {
 
         let window = app.windows["Revise TestInput"]
         XCTAssertTrue(window.waitForExistence(timeout: 5))
-        let reply = window.staticTexts.matching(identifier: "chat-reply").element(boundBy: 0)
+        let reply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 0)
         waitFor(reply, "value == 'Revised TestInput'", timeout: 5)
 
         let input = window.textViews["chat-input"]
