@@ -62,6 +62,7 @@ jobs:
       - name: Build and sign the package
         env:
           APTABASE_APP_KEY: ${{ secrets.APTABASE_APP_KEY }}
+          SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
         run: |
           # App Store Connect accepts each build number once per version, so every run gets its own:
           # <CFBundleVersion>.<run number>.<attempt>, for example 400.12.1.

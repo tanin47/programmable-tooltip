@@ -13,6 +13,7 @@
 #                         rejects a build number it has already received for this version.
 #   RELEASE_TAG           Tag being released (default: v<app version>). It must be v<app version>.
 #   APTABASE_APP_KEY      Analytics key to build with (see DEVELOP.md).
+#   SENTRY_DSN            Crash reporting DSN to build with (see DEVELOP.md).
 #
 # The keychain must hold the "3rd Party Mac Developer Application" and "3rd Party Mac Developer Installer"
 # certificates (Apple calls them Mac App Distribution and Mac Installer Distribution) of the team below.

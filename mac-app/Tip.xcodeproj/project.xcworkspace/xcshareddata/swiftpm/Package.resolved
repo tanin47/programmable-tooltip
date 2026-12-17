@@ -1,5 +1,5 @@
 {
-  "originHash" : "8cff9727aa07dce30a9153764a1979f0d38f0beaa2bc53f0435c4d5e766302bc",
+  "originHash" : "7ecef01b2719a1267fda59f65ea379b0db17a6bcb0de41286c17c40153aa9e4a",
   "pins" : [
     {
       "identity" : "aptabase-swift",
@@ -17,6 +17,15 @@
       "state" : {
         "revision" : "384eab88d1a0b98ac96f4819e50a4308ecd5359f",
         "version" : "7.5.0"
+      }
+    },
+    {
+      "identity" : "sentry-cocoa",
+      "kind" : "remoteSourceControl",
+      "location" : "https://github.com/getsentry/sentry-cocoa.git",
+      "state" : {
+        "revision" : "4053467f0f37ed29ca8ba8c8e7e00775d10a2966",
+        "version" : "9.37.0"
       }
     },
     {
