@@ -1,7 +1,7 @@
 Develop
 ========
 
-How to build Programmable Tooltip from source and run its tests.
+How to build Programmable Tooltip from source and run its tests. Most of this page is about the Mac app in `mac-app/`; the Windows app in `windows-app/` is at the end, under [Windows app](#windows-app).
 
 
 Requirements
@@ -214,3 +214,50 @@ Debugging
 * See the list of macOS Services: `/System/Library/CoreServices/pbs -dump`
 * See the UI tree in a UI test: `print(app.debugDescription)`, or print `.debugDescription` on any `XCUIElement` or `XCUIElementQuery`
 * See the app's logs: open **Show log** from the menu bar icon, or open Console.app and filter by the `tanin.tip` subsystem
+
+
+Windows app
+------------
+
+The Windows app is in `windows-app/`. It's a separate C# app (.NET 10 and WPF) that shares only the provider script contract with the Mac app. See [windows-app/README.md](windows-app/README.md) for what it does and how it differs from the Mac app.
+
+| Project | Target | What's in it |
+| --- | --- | --- |
+| `src/Tip.Core` | `net10.0` | The provider script contract, finding and running the script, and turning its output into tips. No Windows APIs, so its tests run on any OS. |
+| `src/Tip.App` | `net10.0-windows` | The tray icon, the global shortcut, reading the selection, and the tooltip window. |
+| `tests/Tip.Core.Tests` | `net10.0` | Unit tests for `Tip.Core`, including runs of real Python and PowerShell provider scripts. |
+
+### Requirements
+
+* The [.NET 10 SDK](https://dotnet.microsoft.com/download/dotnet/10.0)
+* Python 3 on the `PATH`, for the tests
+* Windows 10 (1809) or later to run the app. It builds on macOS and Linux too (`EnableWindowsTargeting`), but only runs on Windows. On a Mac, use a Windows 11 virtual machine, e.g. in Parallels or UTM.
+
+### Build, test and format
+
+```sh
+cd windows-app
+dotnet build
+dotnet test
+dotnet format              # or: dotnet format --verify-no-changes
+```
+
+The tests for the example script, `scripts/provider.ps1`, run only when `pwsh` or `powershell` is on the `PATH`; elsewhere they pass without running.
+
+Warnings are errors (`Directory.Build.props`), as in CI.
+
+### Run
+
+On Windows, `dotnet run --project src/Tip.App`. The app has no window: look for its icon in the notification area. Select some text in any app and press `Ctrl+Shift+7`.
+
+To make a single `.exe` that runs without .NET installed:
+
+```sh
+dotnet publish src/Tip.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish/win-x64
+```
+
+Use `-r win-arm64` for Windows on ARM.
+
+### Continuous integration
+
+`.github/workflows/windows-ci.yml` builds, tests and checks formatting on `windows-latest` for every pull request and every push to `main`. It also publishes the app for x64 and ARM64 and uploads it as the `ProgrammableTooltip-windows` artifact, so a pull request can be tried without building it. The builds aren't signed, so Windows SmartScreen warns before running them.
