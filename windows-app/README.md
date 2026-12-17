@@ -12,11 +12,35 @@ What works
 * The global shortcut, `Ctrl+Shift+7` by default. To change it, open **Settings**, click the shortcut box and press the new one. It must use Ctrl, Alt or Win, or be one of F13 to F24. If another app already uses it, Tip says so and keeps the old one.
 * Starting at sign-in. It's turned on the first time Tip starts, and you can turn it off in **Settings** or in Task Manager's **Startup apps**. Debug builds never turn it on or change it themselves, so they don't replace an installed Tip.
 * Reading the selection in any app (see [How Tip reads the selection](#how-tip-reads-the-selection)).
+* Built-in tips, set up in **Settings > Built-in Tips** without code (see [Built-in tips](#built-in-tips)).
 * The provider script, with `text`, `url` and `execute` items and `autoExecuteIfFirst`, as described in [PROVIDER_SCRIPT.md](../PROVIDER_SCRIPT.md).
 * The same notices as on the Mac when the script fails, prints malformed JSON or times out after 15 seconds.
 * The arrow keys, Return and Escape in the tooltip, and a light or dark look that follows Windows.
 
-Not yet: built-in tips, `ai_chat` items (they're hidden for now), localization, analytics, crash reporting, an installer and updates.
+Not yet: AI chat, both as `ai_chat` items (they're hidden for now) and as built-in tips, localization, analytics, crash reporting, an installer and updates.
+
+
+
+Built-in tips
+--------------
+
+**Settings > Built-in Tips** lists tips that need no code. They come before the provider script's tips in the tooltip. Turn each one on or off with its checkbox, and pick when it shows up: for every text, text that starts with or contains something, or text that matches a regular expression.
+
+| Tip | What it does |
+| --- | --- |
+| Convert Unix timestamp | Shows a timestamp, in seconds or milliseconds, as a date and time in UTC and in your time zone. |
+| Text length | Shows how many characters the selected text has. |
+| Open URL | Opens a URL made from a template such as `https://www.google.com/search?q={input}`. |
+| Run PowerShell | Runs a PowerShell command when you pick it, and shows what it prints. |
+
+New installations start with the same tips as the Mac: the timestamp, the text length and a Google search, plus a **Run PowerShell** example that's off. Add more with **Add: Open URL** and **Add: Run PowerShell**. The two tips that Tip works out itself, the timestamp and the text length, can be turned off but not deleted.
+
+They're saved in `%LOCALAPPDATA%\ProgrammableTooltip\built-in-tips.json`. If that file can't be read, Tip renames it to `built-in-tips.json.broken-<date>` and starts again from the default tips.
+
+Two differences from the Mac, both on purpose:
+
+* **Open URL** encodes the whole selection, including `&`, `=` and `+`, so `a&b=c` stays one value in the URL.
+* **Run PowerShell** never puts the selected text into the command. It replaces `{input}` with `$env:TIP_INPUT`, so text such as `; Remove-Item ~` is only ever a value, never code. That works for `{input}` on its own or in double quotes, but not in single quotes, where PowerShell doesn't expand variables. On the Mac, **Execute bash** pastes the text into the command and warns about it.
 
 
 Provider scripts on Windows
