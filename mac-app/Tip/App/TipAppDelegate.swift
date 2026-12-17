@@ -311,8 +311,9 @@ extension TipAppDelegate: NSApplicationDelegate {
 
         // Analytics are only sent by builds made with an Aptabase app key (the APTABASE_APP_KEY environment
         // variable at build time). Without a key, Aptabase isn't initialized and every trackEvent call is a no-op.
+        // Events go to our self-hosted Aptabase server. Aptabase only uses the host for self-hosted keys (A-SH-...).
         if let appKey = Bundle.main.object(forInfoDictionaryKey: "AptabaseAppKey") as? String, !appKey.isEmpty {
-            Aptabase.shared.initialize(appKey: appKey)
+            Aptabase.shared.initialize(appKey: appKey, with: InitOptions(host: "https://atb.superintendent.app"))
         }
         Aptabase.shared.trackEvent("tip_started")
 

@@ -1,11 +1,11 @@
 Privacy policy
 ===============
 
-Effective: December 17, 2026
+Effective: December 18, 2026
 
 Programmable Tooltip (also known as Tip) never collects the text you select, the output of your provider script, your files, or anything that identifies you personally.
 
-To understand how the app is used and to find problems, official releases of the app (from the Mac App Store or [GitHub Releases](https://github.com/tanin47/tip/releases)) send anonymous usage events to [Aptabase](https://aptabase.com), a privacy-focused analytics service, and [crash reports](#crash-reports) with Sentry. Apart from the update check described below, this is the only data the app sends anywhere.
+To understand how the app is used and to find problems, official releases of the app (from the Mac App Store or [GitHub Releases](https://github.com/tanin47/tip/releases)) send anonymous usage events to our own server (`atb.superintendent.app`), which runs [Aptabase](https://aptabase.com), a privacy-focused analytics service, and [crash reports](#crash-reports) with Sentry. Apart from the update check described below, this is the only data the app sends anywhere.
 
 If you build the app yourself from source, it sends nothing, unless you provide your own Aptabase app key or Sentry DSN when building (see [DEVELOP.md](DEVELOP.md)).
 
@@ -34,15 +34,13 @@ The events are:
 The app does **not** send the selected text, tip labels or values, URLs, provider script output or errors, file paths, your name, email address, or any device identifier. You can check this in the source code: search for `trackEvent`.
 
 
-What Aptabase does with it
----------------------------
+What happens to the events
+--------------------------
 
-As described in [Aptabase's privacy policy](https://aptabase.com/legal/privacy):
+We run Aptabase on our own server, so the events aren't sent to Aptabase the company. Aptabase:
 
-* Your IP address and user agent are processed in memory to create a pseudonymous identifier that changes every day, and are never stored
-* Aptabase doesn't collect device identifiers such as a device ID, hostname or hardware identifier
-* The data is stored in the United States
-* Aptabase keeps the data for up to 5 years
+* Processes your IP address and user agent in memory to create a pseudonymous identifier that changes every day, and never stores them
+* Doesn't collect device identifiers such as a device ID, hostname or hardware identifier
 
 Because the data can't be linked to you, we can't find or delete events sent from your Mac.
 
