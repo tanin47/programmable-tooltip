@@ -9,15 +9,22 @@ namespace Tip.App;
 public sealed class TrayIcon : IDisposable
 {
     private readonly Forms.NotifyIcon _icon;
+    private readonly Forms.ToolStripMenuItem _hint;
     private readonly IScriptLog _log;
 
-    public TrayIcon(string shortcutName, IScriptLog log)
+    /// <summary>What clicking the last notification does, if anything.</summary>
+    private Action? _onNotificationClicked;
+
+    public TrayIcon(IScriptLog log, Action openSettings)
     {
         _log = log;
 
+        _hint = new Forms.ToolStripMenuItem { Enabled = false };
+
         var menu = new Forms.ContextMenuStrip();
-        menu.Items.Add(new Forms.ToolStripMenuItem($"Select text and press {shortcutName}") { Enabled = false });
+        menu.Items.Add(_hint);
         menu.Items.Add(new Forms.ToolStripSeparator());
+        menu.Items.Add("Settings…", null, (_, _) => openSettings());
         menu.Items.Add("Open the provider script folder", null, (_, _) => AppPaths.OpenFolder(AppPaths.ProviderFolder));
         menu.Items.Add("Install the example provider script", null, (_, _) => InstallExampleProvider());
         menu.Items.Add("Show log", null, (_, _) => AppPaths.OpenFolder(AppPaths.LogFolder));
@@ -32,10 +39,22 @@ public sealed class TrayIcon : IDisposable
             ContextMenuStrip = menu,
             Visible = true,
         };
+        _icon.DoubleClick += (_, _) => openSettings();
+        _icon.BalloonTipClicked += (_, _) => _onNotificationClicked?.Invoke();
+        _icon.BalloonTipClosed += (_, _) => _onNotificationClicked = null;
     }
 
-    public void ShowNotification(string title, string message, bool warning = false) =>
+    /// <summary>Shows the current shortcut, or that there's none, at the top of the menu.</summary>
+    public void ShowShortcut(Shortcut? shortcut) =>
+        _hint.Text = shortcut is null
+            ? "No shortcut: choose one in Settings"
+            : $"Select text and press {shortcut}";
+
+    public void ShowNotification(string title, string message, bool warning = false, Action? onClick = null)
+    {
+        _onNotificationClicked = onClick;
         _icon.ShowBalloonTip(5000, title, message, warning ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
+    }
 
     private void InstallExampleProvider()
     {

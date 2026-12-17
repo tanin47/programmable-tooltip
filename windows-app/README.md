@@ -3,19 +3,20 @@ Programmable Tooltip for Windows
 
 **Work in progress.** This is the first version of the Windows app. It isn't released yet. To build it, see [Windows app in DEVELOP.md](../DEVELOP.md#windows-app).
 
-Select text in any app, press `Ctrl+Shift+7`, and Tip shows the tips from your provider script next to the selection. It runs in the notification area. Its menu opens the provider script folder and the log, installs an example provider script, and quits.
+Select text in any app, press `Ctrl+Shift+7`, and Tip shows the tips from your provider script next to the selection. It runs in the notification area. Its menu opens Settings, the provider script folder and the log, installs an example provider script, and quits. Double-click the icon to open Settings.
 
 
 What works
 -----------
 
-* The global shortcut `Ctrl+Shift+7`. It isn't configurable yet.
+* The global shortcut, `Ctrl+Shift+7` by default. To change it, open **Settings**, click the shortcut box and press the new one. It must use Ctrl, Alt or Win, or be one of F13 to F24. If another app already uses it, Tip says so and keeps the old one.
+* Starting at sign-in. It's turned on the first time Tip starts, and you can turn it off in **Settings** or in Task Manager's **Startup apps**. Debug builds never turn it on or change it themselves, so they don't replace an installed Tip.
 * Reading the selection in any app (see [How Tip reads the selection](#how-tip-reads-the-selection)).
 * The provider script, with `text`, `url` and `execute` items and `autoExecuteIfFirst`, as described in [PROVIDER_SCRIPT.md](../PROVIDER_SCRIPT.md).
 * The same notices as on the Mac when the script fails, prints malformed JSON or times out after 15 seconds.
 * The arrow keys, Return and Escape in the tooltip, and a light or dark look that follows Windows.
 
-Not yet: built-in tips, Settings, `ai_chat` items (they're hidden for now), a configurable shortcut, starting at sign-in, localization, analytics, crash reporting, an installer and updates.
+Not yet: built-in tips, `ai_chat` items (they're hidden for now), localization, analytics, crash reporting, an installer and updates.
 
 
 Provider scripts on Windows
@@ -29,6 +30,7 @@ The contract is the same as on the Mac, with these differences:
 | File | `provider.script`, executable | The first of `provider.exe`, `provider.ps1`, `provider.py`, `provider.rb`, `provider.js` and `provider.script` |
 | `--bundle-identifier` | The app's bundle ID, e.g. `com.google.Chrome` | The app's executable name, e.g. `chrome.exe` |
 | Log | **Show log** in the menu bar menu | **Show log** in the tray menu opens `%LOCALAPPDATA%\ProgrammableTooltip\logs\` |
+| Shortcut | macOS's **Keyboard Shortcuts > Services** | Tip's **Settings**, saved in `%LOCALAPPDATA%\ProgrammableTooltip\settings.json` |
 
 How each file runs:
 

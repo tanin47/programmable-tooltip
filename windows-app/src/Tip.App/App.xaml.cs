@@ -1,19 +1,23 @@
 using System.Windows;
-using System.Windows.Input;
-using System.Windows.Threading;
 using Tip.Core;
 
 namespace Tip.App;
 
 public partial class App : Application
 {
-    /// <summary>The default shortcut. Cmd+7 on the Mac; Ctrl+Alt is avoided because it's AltGr on many keyboards.</summary>
-    private const ModifierKeys ShortcutModifiers = ModifierKeys.Control | ModifierKeys.Shift;
-    private const Key ShortcutKey = Key.D7;
+#if DEBUG
+    /// <summary>A debug build doesn't touch starting at sign-in by itself, so it doesn't replace the installed app.</summary>
+    private static readonly bool ManagesStartAtSignIn = false;
+#else
+    private static readonly bool ManagesStartAtSignIn = true;
+#endif
 
     private Mutex? _singleInstance;
     private HotkeyListener? _hotkey;
     private TrayIcon? _tray;
+    private SettingsService? _settings;
+    private SettingsWindow? _settingsWindow;
+    private FileScriptLog? _log;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -31,7 +35,7 @@ public partial class App : Application
             return;
         }
 
-        var log = new FileScriptLog(AppPaths.LogFolder);
+        var log = _log = new FileScriptLog(AppPaths.LogFolder);
         log.Info($"Starting Programmable Tooltip {typeof(App).Assembly.GetName().Version}.");
         DispatcherUnhandledException += (_, args) =>
         {
@@ -39,27 +43,94 @@ public partial class App : Application
             args.Handled = true;
         };
 
-        _hotkey = new HotkeyListener(ShortcutModifiers, ShortcutKey);
-        _tray = new TrayIcon(_hotkey.DisplayName, log);
+        var store = new SettingsStore(AppPaths.SettingsFile, log);
+        var isFirstLaunch = !store.Exists;
+        var hotkey = _hotkey = new HotkeyListener();
+        var settings = _settings = new SettingsService(store, hotkey, log);
+        var tray = _tray = new TrayIcon(log, OpenSettings);
+        settings.Changed += (_, _) => tray.ShowShortcut(hotkey.Current);
 
         var tipper = new Tipper(new ProviderLocator(AppPaths.ProviderFolder, new SystemCommandLookup()), log);
-        var controller = new TooltipController(tipper, new SelectionReader(log), log, _hotkey.DisplayName);
-        _hotkey.Pressed += async (_, _) => await controller.OpenAsync();
+        var controller = new TooltipController(
+            tipper,
+            new SelectionReader(log),
+            log,
+            () => hotkey.Current?.ToString() ?? "the shortcut");
+        hotkey.Pressed += async (_, _) => await controller.OpenAsync();
 
-        if (_hotkey.Register())
+        SetUpStartAtSignIn(isFirstLaunch);
+        if (isFirstLaunch)
         {
-            _tray.ShowNotification(
-                "Programmable Tooltip is running",
-                $"Select text in any app and press {_hotkey.DisplayName}.");
+            settings.Save();
+        }
+
+        var shortcut = settings.Current.Shortcut;
+        if (hotkey.TryRegister(shortcut))
+        {
+            tray.ShowShortcut(shortcut);
+
+            // Started by the person rather than at sign-in: show that it's running, since it has no window.
+            if (!e.Args.Contains(StartAtSignIn.BackgroundArgument))
+            {
+                tray.ShowNotification(
+                    "Programmable Tooltip is running",
+                    $"Select text in any app and press {shortcut}.",
+                    onClick: OpenSettings);
+            }
         }
         else
         {
-            log.Error($"{_hotkey.DisplayName} is taken by another app.");
-            _tray.ShowNotification(
+            log.Error($"{shortcut} is taken by another app.");
+            tray.ShowShortcut(null);
+            tray.ShowNotification(
                 "The shortcut is taken",
-                $"Another app already uses {_hotkey.DisplayName}, so Programmable Tooltip can't open with it.",
-                warning: true);
+                $"Another app already uses {shortcut}. Click here to choose another one.",
+                warning: true,
+                onClick: OpenSettings);
         }
+    }
+
+    /// <summary>
+    /// On the first launch, start at sign-in from now on: Tip does nothing unless it's running. The person can turn
+    /// that off in Settings or Task Manager.
+    /// </summary>
+    private void SetUpStartAtSignIn(bool isFirstLaunch)
+    {
+        if (!ManagesStartAtSignIn)
+        {
+            return;
+        }
+
+        try
+        {
+            if (isFirstLaunch)
+            {
+                StartAtSignIn.Enable();
+                _log!.Info("Turned on starting at sign-in on the first launch.");
+            }
+            else
+            {
+                StartAtSignIn.UpdatePathIfEnabled();
+            }
+        }
+        catch (Exception e) when (e is UnauthorizedAccessException or System.Security.SecurityException or IOException)
+        {
+            _log!.Error($"Couldn't set up starting at sign-in: {e.Message}");
+        }
+    }
+
+    private void OpenSettings()
+    {
+        if (_settingsWindow is not null)
+        {
+            _settingsWindow.Activate();
+            return;
+        }
+
+        _settingsWindow = new SettingsWindow(_settings!, _hotkey!, _log!);
+        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+        _settingsWindow.Show();
+        _settingsWindow.Activate();
     }
 
     protected override void OnExit(ExitEventArgs e)

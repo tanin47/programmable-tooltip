@@ -250,6 +250,8 @@ Warnings are errors (`Directory.Build.props`), as in CI.
 
 On Windows, `dotnet run --project src/Tip.App`. The app has no window: look for its icon in the notification area. Select some text in any app and press `Ctrl+Shift+7`.
 
+A Debug build never turns on starting at sign-in, or changes it, by itself; a Release build turns it on the first time it starts (when `%LOCALAPPDATA%\ProgrammableTooltip\settings.json` doesn't exist yet). Either can turn it on and off from **Settings**, which points the `Run` registry value at that build.
+
 To make a single `.exe` that runs without .NET installed:
 
 ```sh
