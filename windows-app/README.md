@@ -16,16 +16,18 @@ What works
 * The provider script, with `text`, `url`, `execute` and `ai_chat` items and `autoExecuteIfFirst`, as described in [PROVIDER_SCRIPT.md](../PROVIDER_SCRIPT.md). **Settings > Programmable Tips** shows where it goes, whether Tip can run it and why not, and an instruction to paste into an AI agent to write it.
 * The same notices as on the Mac when the script fails, prints malformed JSON or times out after 15 seconds. When Tip can't run the script at all, picking the notice opens **Settings > Programmable Tips**, which explains why.
 * The arrow keys, Return and Escape in the tooltip, and a light or dark look that follows Windows.
-* AI chat from `ai_chat` items, with Claude Code, Codex or the provider script (see [AI chat](#ai-chat)).
+* AI chat with Claude Code or Codex, as a built-in tip or from `ai_chat` items, and chats run by the provider script (see [AI chat](#ai-chat)).
 
-Not yet: AI chat as built-in tips, localization, analytics, crash reporting, an installer and updates.
+Not yet: localization, analytics, crash reporting, an installer and updates.
 
 
 
 AI chat
 --------
 
-Picking an `ai_chat` item opens a chat window, as on the Mac. The window shows the reply as it's written, in Markdown, and you can keep chatting. Enter sends; Shift+Enter starts a new line. Closing the window, or pressing **Stop**, stops the agent and everything it started.
+Add an AI chat tip in **Settings > Built-in Tips > Add: AI chat**, as on the Mac. It starts as **Revise with AI**, with a prompt that revises the selected text. Pick its agent, model, fast mode, Claude Code's permission mode and the folder to run in, and change the prompt; `{input}` is the selected text. Settings also shows whether Tip finds the agent, with where to install it if not, and which account it's logged in with.
+
+Picking the tip, or an `ai_chat` item from the provider script, opens a chat window. The window shows the reply as it's written, in Markdown, and you can keep chatting. Enter sends; Shift+Enter starts a new line. Closing the window, or pressing **Stop**, stops the agent and everything it started.
 
 With `"agent": "claude"` or `"agent": "codex"`, Tip runs [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex), which you install yourself. Tip looks for them each time a chat opens, so one you install while Tip runs is found:
 
@@ -55,8 +57,9 @@ Built-in tips
 | Text length | Shows how many characters the selected text has. |
 | Open URL | Opens a URL made from a template such as `https://www.google.com/search?q={input}`. |
 | Run PowerShell | Runs a PowerShell command when you pick it, and shows what it prints. |
+| AI chat | Opens a chat with Claude Code or Codex, starting with a prompt made from the selected text (see [AI chat](#ai-chat)). |
 
-New installations start with the same tips as the Mac: the timestamp, the text length and a Google search, plus a **Run PowerShell** example that's off. Add more with **Add: Open URL** and **Add: Run PowerShell**. The two tips that Tip works out itself, the timestamp and the text length, can be turned off but not deleted.
+New installations start with the same tips as the Mac: the timestamp, the text length and a Google search, plus a **Run PowerShell** example that's off. Add more with **Add: Open URL**, **Add: Run PowerShell** and **Add: AI chat**. The two tips that Tip works out itself, the timestamp and the text length, can be turned off but not deleted.
 
 They're saved in `%LOCALAPPDATA%\ProgrammableTooltip\built-in-tips.json`. If that file can't be read, Tip renames it to `built-in-tips.json.broken-<date>` and starts again from the default tips.
 

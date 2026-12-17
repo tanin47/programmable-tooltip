@@ -99,4 +99,25 @@ public sealed class BuiltInTipStoreTests : IDisposable
 
         Assert.DoesNotContain(MakeStore().Tips, t => t.Id == "mine");
     }
+
+    [Fact]
+    public void SavesAiChatTips()
+    {
+        var tip = BuiltInTip.New(BuiltInTipKind.AiChat) with
+        {
+            Folder = @"C:\code",
+            Model = "opus",
+            Fast = true,
+            PermissionMode = "plan",
+        };
+        MakeStore().Save(tip);
+
+        Assert.Equal(tip, MakeStore().Tips.Single(t => t.Id == tip.Id));
+        var json = File.ReadAllText(FilePath);
+        Assert.Contains("\"kind\": \"aiChat\"", json);
+        Assert.Contains("\"agent\": \"claude\"", json);
+
+        // Other tips don't get the chat fields.
+        Assert.DoesNotContain("\"fast\": false", json);
+    }
 }

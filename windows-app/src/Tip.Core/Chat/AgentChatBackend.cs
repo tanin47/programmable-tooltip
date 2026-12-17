@@ -22,8 +22,6 @@ public sealed class AgentChatBackend : IChatBackend
     /// <summary>How long to wait for you to log in in the browser.</summary>
     public static readonly TimeSpan LoginTimeout = TimeSpan.FromMinutes(5);
 
-    private static readonly TimeSpan AccountTimeout = TimeSpan.FromSeconds(20);
-
     private readonly ChatAgent _agent;
     private readonly AgentLocator _locator;
     private readonly AgentChatOptions _options;
@@ -124,39 +122,8 @@ public sealed class AgentChatBackend : IChatBackend
             cancellationToken: cancellationToken);
     }
 
-    public async Task<ChatAccountStatus?> LoadAccountAsync(CancellationToken cancellationToken)
-    {
-        if (_install is null)
-        {
-            return new ChatAccountStatus.NotInstalled(_agent);
-        }
-
-        string[] arguments = _agent == ChatAgent.Claude ? ["auth", "status", "--json"] : ["login", "status"];
-        ScriptResult result;
-        try
-        {
-            result = await ScriptRunner.RunAsync(
-                _install.Command(arguments, Environment),
-                AccountTimeout,
-                cancellationToken).ConfigureAwait(false);
-        }
-        catch (Exception e) when (e is TimeoutException or System.ComponentModel.Win32Exception)
-        {
-            _log.Error($"Couldn't check the {_agent.DisplayName()} account: {e.Message}");
-            return new ChatAccountStatus.Unknown("Can't tell which account is logged in");
-        }
-
-        var status = _agent == ChatAgent.Claude
-            ? ChatAccountParser.ParseClaude(result.Stdout)
-            : ChatAccountParser.ParseCodex(result.Stdout + "\n" + result.Stderr, ReadCodexAuth());
-        if (status is not null)
-        {
-            return status;
-        }
-
-        var detail = result.Stderr.Trim();
-        return new ChatAccountStatus.Unknown(detail.Length > 0 ? detail : "Can't tell which account is logged in");
-    }
+    public async Task<ChatAccountStatus?> LoadAccountAsync(CancellationToken cancellationToken) =>
+        await ChatAgentInfo.LoadAccountAsync(_agent, _locator, _log, cancellationToken).ConfigureAwait(false);
 
     /// <summary>The arguments for one turn, after the agent's program.</summary>
     /// <param name="permissions">What Claude Code may do, or null for Codex.</param>
@@ -257,21 +224,5 @@ public sealed class AgentChatBackend : IChatBackend
             : folder;
     }
 
-    /// <summary>The PATH as it is now, so the agent finds what it needs even if it was installed after Tip started.</summary>
-    private Dictionary<string, string> Environment => new() { ["PATH"] = _locator.Paths.PathVariable };
-
-    private string? ReadCodexAuth()
-    {
-        var home = System.Environment.GetEnvironmentVariable("CODEX_HOME") is { Length: > 0 } codexHome
-            ? codexHome
-            : Path.Combine(_locator.Paths.UserProfile, ".codex");
-        try
-        {
-            return File.ReadAllText(Path.Combine(home, "auth.json"));
-        }
-        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
-        {
-            return null;
-        }
-    }
+    private Dictionary<string, string> Environment => ChatAgentInfo.AgentEnvironment(_locator);
 }

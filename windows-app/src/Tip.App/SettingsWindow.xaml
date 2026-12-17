@@ -113,6 +113,7 @@
                         <WrapPanel DockPanel.Dock="Bottom" Margin="0,8,0,0">
                             <Button Margin="0,0,6,6" Padding="8,3" Content="Add: Open URL" Click="OnAddUrlClicked" />
                             <Button Margin="0,0,6,6" Padding="8,3" Content="Add: Run PowerShell" Click="OnAddPowerShellClicked" />
+                            <Button Margin="0,0,6,6" Padding="8,3" Content="Add: AI chat" Click="OnAddAiChatClicked" />
                         </WrapPanel>
 
                         <ListBox x:Name="TipList"
@@ -167,10 +168,88 @@
                                          AutomationProperties.Name="Text to match" />
                                 <TextBlock Style="{StaticResource Problem}" Text="{Binding MatchProblem}" />
 
+                                <!-- An AI chat tip's agent, model, fast mode, permission mode and folder. -->
+                                <StackPanel Visibility="{Binding IsAiChat, Converter={StaticResource Visible}}">
+                                    <TextBlock Style="{StaticResource FieldTitle}" Text="Agent" />
+                                    <ComboBox ItemsSource="{x:Static local:BuiltInTipViewModel.AgentNames}"
+                                              SelectedIndex="{Binding AgentIndex}"
+                                              AutomationProperties.Name="Agent" />
+                                    <DockPanel Margin="0,4,0,0">
+                                        <Button DockPanel.Dock="Right"
+                                                Margin="8,0,0,0"
+                                                Padding="8,1"
+                                                VerticalAlignment="Top"
+                                                Content="Check again"
+                                                Click="OnCheckAgentAgainClicked" />
+                                        <TextBlock TextWrapping="Wrap">
+                                            <TextBlock.Style>
+                                                <Style TargetType="TextBlock" BasedOn="{StaticResource Help}">
+                                                    <Setter Property="Margin" Value="0" />
+                                                    <Style.Triggers>
+                                                        <DataTrigger Binding="{Binding AgentStatusIsProblem}" Value="True">
+                                                            <Setter Property="Foreground" Value="Firebrick" />
+                                                        </DataTrigger>
+                                                    </Style.Triggers>
+                                                </Style>
+                                            </TextBlock.Style>
+                                            <Run Text="{Binding AgentStatus, Mode=OneWay}" />
+                                        </TextBlock>
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource Help}"
+                                               Visibility="{Binding ShowsInstallUrl, Converter={StaticResource Visible}}">
+                                        <Hyperlink NavigateUri="{Binding InstallUrl}" RequestNavigate="OnLinkClicked">
+                                            <Run Text="{Binding InstallUrl, Mode=OneWay}" />
+                                        </Hyperlink>
+                                    </TextBlock>
+                                    <TextBlock Style="{StaticResource Help}"
+                                               Text="Tip runs the agent installed on your PC, with your login." />
+
+                                    <TextBlock Style="{StaticResource FieldTitle}" Text="Model" />
+                                    <ComboBox ItemsSource="{Binding Models}"
+                                              DisplayMemberPath="Name"
+                                              SelectedValuePath="Id"
+                                              SelectedValue="{Binding ModelId}"
+                                              AutomationProperties.Name="Model" />
+
+                                    <CheckBox Margin="0,12,0,0" Content="Fast mode" IsChecked="{Binding Fast}" />
+                                    <TextBlock Style="{StaticResource Help}"
+                                               Text="Replies come faster but use more of your plan's usage. Not every model or plan supports it. The chat says when the agent didn't use it." />
+
+                                    <StackPanel Visibility="{Binding ShowsPermissionMode, Converter={StaticResource Visible}}">
+                                        <TextBlock Style="{StaticResource FieldTitle}" Text="Permission mode" />
+                                        <ComboBox ItemsSource="{x:Static local:BuiltInTipViewModel.PermissionModeNames}"
+                                                  SelectedIndex="{Binding PermissionModeIndex}"
+                                                  AutomationProperties.Name="Permission mode" />
+                                        <TextBlock Style="{StaticResource Help}" Text="{Binding PermissionModeHelp}" />
+                                    </StackPanel>
+
+                                    <TextBlock Style="{StaticResource FieldTitle}" Text="Folder" />
+                                    <DockPanel>
+                                        <Button DockPanel.Dock="Right"
+                                                Margin="6,0,0,0"
+                                                Padding="8,1"
+                                                Content="Use default"
+                                                Visibility="{Binding HasFolder, Converter={StaticResource Visible}}"
+                                                Click="OnUseDefaultFolderClicked" />
+                                        <Button DockPanel.Dock="Right"
+                                                Margin="8,0,0,0"
+                                                Padding="8,1"
+                                                Content="Choose…"
+                                                Click="OnChooseFolderClicked" />
+                                        <TextBox Text="{Binding FolderText, Mode=OneWay}"
+                                                 IsReadOnly="True"
+                                                 BorderThickness="0"
+                                                 Background="Transparent"
+                                                 VerticalAlignment="Center"
+                                                 AutomationProperties.Name="Folder" />
+                                    </DockPanel>
+                                    <TextBlock Style="{StaticResource Help}" Text="{Binding FolderHelp}" />
+                                </StackPanel>
+
                                 <StackPanel Visibility="{Binding ShowsCommand, Converter={StaticResource Visible}}">
                                     <TextBlock Style="{StaticResource FieldTitle}" Text="{Binding CommandTitle}" />
                                     <TextBox Text="{Binding Command, UpdateSourceTrigger=PropertyChanged}"
-                                             AcceptsReturn="{Binding IsExecute}"
+                                             AcceptsReturn="{Binding IsMultiline}"
                                              TextWrapping="Wrap"
                                              MinHeight="28"
                                              MaxHeight="160"
