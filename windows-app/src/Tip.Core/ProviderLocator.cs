@@ -106,19 +106,25 @@ public sealed class ProviderLocator
         };
     }
 
+    /// <summary>PowerShell 7 if it's installed, otherwise Windows PowerShell 5.1, which every Windows has.</summary>
+    public static string? FindPowerShell(ICommandLookup lookup) =>
+        lookup.FindOnPath("pwsh") ?? lookup.FindOnPath("powershell");
+
+    /// <summary>The options for running PowerShell without a profile, prompts or execution policy.</summary>
+    public static readonly IReadOnlyList<string> PowerShellOptions =
+        ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass"];
+
     private ProviderResolution BuildPowerShell(string path, IReadOnlyList<string> args)
     {
-        // PowerShell 7 if it's installed, otherwise Windows PowerShell 5.1, which every Windows has.
-        var executable = _lookup.FindOnPath("pwsh") ?? _lookup.FindOnPath("powershell");
+        var executable = FindPowerShell(_lookup);
         if (executable is null)
         {
             return InterpreterMissing(path, "PowerShell");
         }
 
-        string[] options = ["-NoLogo", "-NoProfile", "-NonInteractive", "-ExecutionPolicy", "Bypass", "-File", path];
         return new ProviderResolution.Runnable(
             path,
-            new ScriptCommand(executable, [.. options, .. args], Environment, _folder));
+            new ScriptCommand(executable, [.. PowerShellOptions, "-File", path, .. args], Environment, _folder));
     }
 
     private ProviderResolution BuildPython(string path, IReadOnlyList<string> extra, IReadOnlyList<string> args)

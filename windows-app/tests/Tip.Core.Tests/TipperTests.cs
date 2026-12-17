@@ -53,7 +53,7 @@ public sealed class TipperTests : IDisposable
         var tip = Assert.Single(await tipper.MakeTipsAsync(Args, continuous: false));
 
         Assert.Equal(TipType.SpecialNotice, tip.Type);
-        Assert.Equal(NoticeAction.OpenProviderFolder, tip.Notice);
+        Assert.Equal(NoticeAction.OpenSettings, tip.Notice);
     }
 
     [Fact]
@@ -113,5 +113,73 @@ public sealed class TipperTests : IDisposable
         var tip = Assert.Single(await tipper.MakeTipsAsync(Args, continuous: false));
 
         Assert.Equal(TipType.Text, tip.Type);
+    }
+
+    private Tipper MakeTipperWithBuiltIns(string pythonSource, params BuiltInTip[] builtIns)
+    {
+        File.WriteAllText(Path.Combine(_folder, "provider.py"), pythonSource);
+        var store = new BuiltInTipStore(Path.Combine(_folder, "built-in-tips.json"), _log);
+        foreach (var tip in store.Tips)
+        {
+            store.Save(tip with { Enabled = false });
+        }
+
+        foreach (var tip in builtIns)
+        {
+            store.Save(tip with { Enabled = true });
+        }
+
+        var lookup = new SystemCommandLookup();
+        return new Tipper(
+            new ProviderLocator(_folder, lookup),
+            _log,
+            builtIn: new BuiltInTipper(store, lookup, _log));
+    }
+
+    [Fact]
+    public async Task PutsTheBuiltInTipsBeforeTheScriptsTips()
+    {
+        var tipper = MakeTipperWithBuiltIns(
+            """print('[{"type": "text", "value": "from the script"}]')""",
+            BuiltInTip.Defaults.Single(t => t.Id == BuiltInTip.TextLengthId));
+
+        var labels = (await tipper.MakeTipsAsync(Args, continuous: false)).Select(t => t.Label);
+
+        Assert.Equal(["Text length: 6", "from the script"], labels);
+    }
+
+    [Fact]
+    public async Task LeavesTheBuiltInTipsOutOfAnExecuteItemsRun()
+    {
+        var tipper = MakeTipperWithBuiltIns(
+            "print('[]')",
+            BuiltInTip.Defaults.Single(t => t.Id == BuiltInTip.TextLengthId));
+
+        Assert.Empty(await tipper.MakeTipsAsync(["--next", "x"], continuous: true));
+    }
+
+    [Fact]
+    public async Task ShowsOnlyTheScriptsNoticeWhenItFails()
+    {
+        var tipper = MakeTipperWithBuiltIns(
+            "import sys; sys.exit(1)",
+            BuiltInTip.Defaults.Single(t => t.Id == BuiltInTip.TextLengthId));
+
+        var tip = Assert.Single(await tipper.MakeTipsAsync(Args, continuous: false));
+
+        Assert.Equal(TipType.SpecialNotice, tip.Type);
+    }
+
+    [Fact]
+    public async Task DoesNotRunTheScriptForABuiltInExecuteItem()
+    {
+        // The script would fail the test if it ran.
+        var tipper = MakeTipperWithBuiltIns("import sys; sys.exit(1)");
+
+        var tip = Assert.Single(await tipper.MakeTipsAsync(
+            [BuiltInTipper.ExecuteArgument, "deleted-tip", "x"],
+            continuous: true));
+
+        Assert.Contains("no longer exists", tip.Label);
     }
 }

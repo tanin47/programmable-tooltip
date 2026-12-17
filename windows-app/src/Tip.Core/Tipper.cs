@@ -19,12 +19,14 @@ public sealed class Tipper
     public static readonly TimeSpan DefaultTimeout = TimeSpan.FromSeconds(15);
 
     private readonly ProviderLocator _locator;
+    private readonly BuiltInTipper? _builtIn;
     private readonly IScriptLog _log;
     private readonly TimeSpan _timeout;
 
-    public Tipper(ProviderLocator locator, IScriptLog log, TimeSpan? timeout = null)
+    public Tipper(ProviderLocator locator, IScriptLog log, TimeSpan? timeout = null, BuiltInTipper? builtIn = null)
     {
         _locator = locator;
+        _builtIn = builtIn;
         _log = log;
         _timeout = timeout ?? DefaultTimeout;
     }
@@ -42,7 +44,18 @@ public sealed class Tipper
         bool continuous,
         CancellationToken cancellationToken = default)
     {
-        var tips = await RunProviderAsync(args, cancellationToken).ConfigureAwait(false);
+        // A built-in PowerShell tip that was picked. It's not for the provider script.
+        if (BuiltInTipper.IsExecuteRun(args))
+        {
+            return _builtIn is null
+                ? []
+                : await _builtIn.RunExecuteAsync(args, _timeout, cancellationToken).ConfigureAwait(false);
+        }
+
+        // As on the Mac: the built-in tips first, then the script's. A run for an execute item is only the script's.
+        var builtInTips = continuous || _builtIn is null || args.Count == 0 ? [] : _builtIn.MakeTips(args[0]);
+        var scriptTips = await RunProviderAsync(args, cancellationToken).ConfigureAwait(false);
+        IReadOnlyList<TipItem> tips = [.. builtInTips, .. scriptTips];
 
         var notice = tips.FirstOrDefault(t => t.Type == TipType.SpecialNotice);
         if (notice is not null)
@@ -58,8 +71,8 @@ public sealed class Tipper
             return
             [
                 TipItem.SpecialNotice(
-                    $"No tips. Put a provider script in {_locator.Folder} to make your own.",
-                    NoticeAction.OpenProviderFolder),
+                    $"No tips. Turn on built-in tips in Settings, or put a provider script in {_locator.Folder}.",
+                    NoticeAction.OpenSettings),
             ];
         }
 

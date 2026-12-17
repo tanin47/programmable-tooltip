@@ -11,14 +11,17 @@ public partial class SettingsWindow : Window
 {
     private readonly SettingsService _settings;
     private readonly HotkeyListener _hotkey;
+    private readonly BuiltInTipStore _builtInTips;
     private readonly IScriptLog _log;
 
-    public SettingsWindow(SettingsService settings, HotkeyListener hotkey, IScriptLog log)
+    public SettingsWindow(SettingsService settings, HotkeyListener hotkey, BuiltInTipStore builtInTips, IScriptLog log)
     {
         _settings = settings;
         _hotkey = hotkey;
+        _builtInTips = builtInTips;
         _log = log;
         InitializeComponent();
+        ShowBuiltInTips();
 
         ResetButton.Content = $"Use {Shortcut.Default}";
         ShowShortcut();
@@ -27,14 +30,73 @@ public partial class SettingsWindow : Window
         // Reflect changes made elsewhere, e.g. in Task Manager, when the window comes back.
         Activated += (_, _) => StartAtSignInBox.IsChecked = StartAtSignIn.IsEnabled;
         Closed += (_, _) => _hotkey.Resume();
-        PreviewKeyDown += (_, e) =>
+
+        // KeyDown rather than PreviewKeyDown: an open drop-down, or the shortcut box, uses Escape first.
+        KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Escape && !ShortcutBox.IsKeyboardFocused)
+            if (e.Key == Key.Escape)
             {
                 e.Handled = true;
                 Close();
             }
         };
+    }
+
+    public void ShowTab(SettingsTab tab) =>
+        Tabs.SelectedItem = tab == SettingsTab.BuiltInTips ? BuiltInTipsTab : GeneralTab;
+
+    private void ShowBuiltInTips(string? selectId = null)
+    {
+        var tips = _builtInTips.Tips.Select(tip => new BuiltInTipViewModel(tip, _builtInTips.Save)).ToList();
+        TipList.ItemsSource = tips;
+        TipList.SelectedItem = tips.FirstOrDefault(t => t.Tip.Id == selectId) ?? tips.FirstOrDefault();
+    }
+
+    private void OnTipSelected(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
+    {
+        var selected = TipList.SelectedItem as BuiltInTipViewModel;
+        TipDetails.DataContext = selected;
+        TipDetails.Visibility = selected is null ? Visibility.Collapsed : Visibility.Visible;
+        NoSelection.Visibility = selected is null ? Visibility.Visible : Visibility.Collapsed;
+    }
+
+    private void OnAddUrlClicked(object sender, RoutedEventArgs e) => Add(BuiltInTipKind.Url);
+
+    private void OnAddPowerShellClicked(object sender, RoutedEventArgs e) => Add(BuiltInTipKind.Execute);
+
+    private void Add(BuiltInTipKind kind)
+    {
+        var tip = BuiltInTip.New(kind);
+        _builtInTips.Save(tip);
+        _log.Info($"Added the built-in tip \"{tip.Name}\".");
+        ShowBuiltInTips(tip.Id);
+        TipList.ScrollIntoView(TipList.SelectedItem);
+    }
+
+    private void OnDeleteClicked(object sender, RoutedEventArgs e)
+    {
+        if (TipList.SelectedItem is not BuiltInTipViewModel { CanDelete: true } selected)
+        {
+            return;
+        }
+
+        var answer = MessageBox.Show(
+            this,
+            $"Delete the tip \"{selected.Name}\"?",
+            Title,
+            MessageBoxButton.OKCancel,
+            MessageBoxImage.Question,
+            MessageBoxResult.Cancel);
+        if (answer != MessageBoxResult.OK)
+        {
+            return;
+        }
+
+        var index = TipList.SelectedIndex;
+        _builtInTips.Delete(selected.Tip.Id);
+        _log.Info($"Deleted the built-in tip \"{selected.Name}\".");
+        ShowBuiltInTips();
+        TipList.SelectedIndex = Math.Min(index, TipList.Items.Count - 1);
     }
 
     private void ShowShortcut() => ShortcutBox.Text = _settings.Current.Shortcut.ToString();
@@ -149,4 +211,10 @@ public partial class SettingsWindow : Window
     }
 
     private void OnCloseClicked(object sender, RoutedEventArgs e) => Close();
+}
+
+public enum SettingsTab
+{
+    General,
+    BuiltInTips,
 }

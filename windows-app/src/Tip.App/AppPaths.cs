@@ -19,6 +19,8 @@ public static class AppPaths
 
     public static string SettingsFile { get; } = Path.Combine(DataFolder, "settings.json");
 
+    public static string BuiltInTipsFile { get; } = Path.Combine(DataFolder, "built-in-tips.json");
+
     public static void OpenFolder(string folder)
     {
         Directory.CreateDirectory(folder);

@@ -17,6 +17,7 @@ public partial class App : Application
     private TrayIcon? _tray;
     private SettingsService? _settings;
     private SettingsWindow? _settingsWindow;
+    private BuiltInTipStore? _builtInTips;
     private FileScriptLog? _log;
 
     protected override void OnStartup(StartupEventArgs e)
@@ -47,15 +48,21 @@ public partial class App : Application
         var isFirstLaunch = !store.Exists;
         var hotkey = _hotkey = new HotkeyListener();
         var settings = _settings = new SettingsService(store, hotkey, log);
-        var tray = _tray = new TrayIcon(log, OpenSettings);
+        var tray = _tray = new TrayIcon(log, () => OpenSettings());
         settings.Changed += (_, _) => tray.ShowShortcut(hotkey.Current);
 
-        var tipper = new Tipper(new ProviderLocator(AppPaths.ProviderFolder, new SystemCommandLookup()), log);
+        var lookup = new SystemCommandLookup();
+        var builtInTips = _builtInTips = new BuiltInTipStore(AppPaths.BuiltInTipsFile, log);
+        var tipper = new Tipper(
+            new ProviderLocator(AppPaths.ProviderFolder, lookup),
+            log,
+            builtIn: new BuiltInTipper(builtInTips, lookup, log));
         var controller = new TooltipController(
             tipper,
             new SelectionReader(log),
             log,
-            () => hotkey.Current?.ToString() ?? "the shortcut");
+            () => hotkey.Current?.ToString() ?? "the shortcut",
+            () => OpenSettings(SettingsTab.BuiltInTips));
         hotkey.Pressed += async (_, _) => await controller.OpenAsync();
 
         SetUpStartAtSignIn(isFirstLaunch);
@@ -75,7 +82,7 @@ public partial class App : Application
                 tray.ShowNotification(
                     "Programmable Tooltip is running",
                     $"Select text in any app and press {shortcut}.",
-                    onClick: OpenSettings);
+                    onClick: () => OpenSettings());
             }
         }
         else
@@ -86,7 +93,7 @@ public partial class App : Application
                 "The shortcut is taken",
                 $"Another app already uses {shortcut}. Click here to choose another one.",
                 warning: true,
-                onClick: OpenSettings);
+                onClick: () => OpenSettings());
         }
     }
 
@@ -119,17 +126,16 @@ public partial class App : Application
         }
     }
 
-    private void OpenSettings()
+    private void OpenSettings(SettingsTab tab = SettingsTab.General)
     {
-        if (_settingsWindow is not null)
+        if (_settingsWindow is null)
         {
-            _settingsWindow.Activate();
-            return;
+            _settingsWindow = new SettingsWindow(_settings!, _hotkey!, _builtInTips!, _log!);
+            _settingsWindow.Closed += (_, _) => _settingsWindow = null;
+            _settingsWindow.Show();
         }
 
-        _settingsWindow = new SettingsWindow(_settings!, _hotkey!, _log!);
-        _settingsWindow.Closed += (_, _) => _settingsWindow = null;
-        _settingsWindow.Show();
+        _settingsWindow.ShowTab(tab);
         _settingsWindow.Activate();
     }
 

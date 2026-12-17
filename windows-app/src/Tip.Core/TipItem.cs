@@ -16,6 +16,7 @@ public enum NoticeAction
     None,
     OpenLog,
     OpenProviderFolder,
+    OpenSettings,
 }
 
 /// <summary>One item in the tooltip. The fields follow the provider script contract in PROVIDER_SCRIPT.md.</summary>
