@@ -1,0 +1,4 @@
+# Check out with LF everywhere, as .editorconfig requires. Without this, Git on Windows (core.autocrlf=true, the
+# default there and on GitHub's Windows runners) checks out CRLF, and `dotnet format --verify-no-changes` fails.
+* text=auto eol=lf
+*.ico binary
