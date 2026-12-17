@@ -237,4 +237,43 @@ public sealed class BuiltInTipperTests : IDisposable
 
         Assert.Equal(TipType.SpecialNotice, Assert.Single(tips).Type);
     }
+
+    [Fact]
+    public void AnAiChatTipOpensAChatWithThePrompt()
+    {
+        Use(BuiltInTip.New(BuiltInTipKind.AiChat) with
+        {
+            Name = "Explain {input}",
+            Command = "Explain this: {input}",
+            Folder = "~/code",
+            Model = "opus",
+            Fast = true,
+            PermissionMode = "acceptEdits",
+        });
+
+        var tip = Assert.Single(MakeTipper().MakeTips("  \"quoted\" & stuff \n"));
+
+        Assert.Equal(TipType.AiChat, tip.Type);
+        Assert.Equal("Explain \"quoted\" & stuff", tip.Label);
+        Assert.Equal("Explain this: \"quoted\" & stuff", tip.Value);
+        Assert.Equal("claude", tip.Agent);
+        Assert.Equal("~/code", tip.Folder);
+        Assert.Equal("opus", tip.Model);
+        Assert.True(tip.Fast);
+        Assert.Equal("acceptEdits", tip.PermissionMode);
+    }
+
+    [Fact]
+    public void AnAiChatTipLeavesOutWhatItDoesntSet()
+    {
+        Use(BuiltInTip.New(BuiltInTipKind.AiChat) with { Agent = "codex", Folder = "", Model = "" });
+
+        var tip = Assert.Single(MakeTipper().MakeTips("hello"));
+
+        Assert.Equal("codex", tip.Agent);
+        Assert.Null(tip.Folder);
+        Assert.Null(tip.Model);
+        Assert.False(tip.Fast);
+        Assert.EndsWith("\n\nhello", tip.Value);
+    }
 }

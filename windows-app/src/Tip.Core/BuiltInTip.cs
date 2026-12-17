@@ -13,6 +13,9 @@ public enum BuiltInTipKind
 
     /// <summary>Runs a PowerShell command when picked, and shows what it prints.</summary>
     Execute,
+
+    /// <summary>Opens a chat with Claude Code or Codex, starting with a prompt made from a template.</summary>
+    AiChat,
 }
 
 public enum MatchKind
@@ -99,8 +102,29 @@ public sealed record BuiltInTip
 
     public TipMatch Match { get; init; } = TipMatch.Every;
 
-    /// <summary>The URL template for a URL tip, or the PowerShell command for an execute tip.</summary>
+    /// <summary>
+    /// The URL template for a URL tip, the PowerShell command for an execute tip, or the prompt for an AI chat tip.
+    /// </summary>
     public string? Command { get; init; }
+
+    /// <summary>For an AI chat tip: <c>claude</c> or <c>codex</c>, as in an <c>ai_chat</c> item's <c>agent</c>.</summary>
+    public string? Agent { get; init; }
+
+    /// <summary>For an AI chat tip: the folder to run the agent in. Null or empty for Tip's own chat folder.</summary>
+    public string? Folder { get; init; }
+
+    /// <summary>For an AI chat tip: the model to use. Null or empty for the agent's default.</summary>
+    public string? Model { get; init; }
+
+    /// <summary>For an AI chat tip: whether to ask for the agent's fast mode.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingDefault)]
+    public bool Fast { get; init; }
+
+    /// <summary>
+    /// For an AI chat tip with Claude Code: the permission mode the chat starts in, as in an <c>ai_chat</c> item's
+    /// <c>permissionMode</c>, e.g. <c>default</c>.
+    /// </summary>
+    public string? PermissionMode { get; init; }
 
     /// <summary>
     /// What the tooltip shows for a text or URL tip. <c>{input}</c> is the selected text, and <c>{output}</c> the
@@ -149,6 +173,11 @@ public sealed record BuiltInTip
         },
     ];
 
+    /// <summary>The prompt a new AI chat tip starts with, as on the Mac.</summary>
+    public const string DefaultChatPrompt =
+        "Revise the text below so it's clear, concise and grammatically correct. Keep its meaning and tone. "
+            + "Reply with only the revised text.\n\n{input}";
+
     /// <summary>A new tip of the kind the person chose to add.</summary>
     public static BuiltInTip New(BuiltInTipKind kind) => kind switch
     {
@@ -167,6 +196,14 @@ public sealed record BuiltInTip
             Kind = BuiltInTipKind.Execute,
             Command = "curl.exe -sI {input}",
         },
-        _ => throw new ArgumentException("Only URL and execute tips can be added.", nameof(kind)),
+        BuiltInTipKind.AiChat => new()
+        {
+            Id = Guid.NewGuid().ToString(),
+            Name = "Revise with AI",
+            Kind = BuiltInTipKind.AiChat,
+            Agent = "claude",
+            Command = DefaultChatPrompt,
+        },
+        _ => throw new ArgumentException("Only URL, execute and AI chat tips can be added.", nameof(kind)),
     };
 }

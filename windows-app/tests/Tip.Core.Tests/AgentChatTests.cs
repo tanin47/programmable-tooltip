@@ -245,4 +245,37 @@ public class AgentChatTests
     {
         Assert.Equal(expected, ChatAgent.Claude.IsLoginError(message));
     }
+
+    [Fact]
+    public void ListsCodexsModelsInItsOrder()
+    {
+        var models = ChatAgentInfo.ParseCodexModels(
+            """
+            {"models": [
+              {"slug": "b", "display_name": "B", "priority": 2},
+              {"slug": "hidden", "visibility": "hide", "priority": 0},
+              {"slug": "a", "priority": 1}
+            ]}
+            """);
+
+        Assert.Equal([new ChatModel("a", "a"), new ChatModel("b", "B")], models);
+        Assert.Empty(ChatAgentInfo.ParseCodexModels("not json"));
+        Assert.Empty(ChatAgentInfo.ParseCodexModels(null));
+    }
+
+    [Fact]
+    public void ListsClaudesModelAliases()
+    {
+        var models = ChatAgentInfo.Models(ChatAgent.Claude, Locator(new FakeFiles()));
+
+        Assert.Equal(["", "fable", "opus", "sonnet", "haiku"], models.Select(m => m.Id));
+    }
+
+    [Fact]
+    public async Task TheAccountOfAnAgentThatIsntInstalled()
+    {
+        Assert.Equal(
+            new ChatAccountStatus.NotInstalled(ChatAgent.Codex),
+            await ChatAgentInfo.LoadAccountAsync(ChatAgent.Codex, Locator(new FakeFiles()), new TestLog()));
+    }
 }

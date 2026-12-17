@@ -8,6 +8,7 @@ using System.Windows.Media;
 using System.Windows.Navigation;
 using System.Windows.Threading;
 using Tip.Core;
+using Tip.Core.Chat;
 
 namespace Tip.App;
 
@@ -210,7 +211,9 @@ public partial class SettingsWindow : Window
 
     private void ShowBuiltInTips(string? selectId = null)
     {
-        var tips = _builtInTips.Tips.Select(tip => new BuiltInTipViewModel(tip, _builtInTips.Save)).ToList();
+        var tips = _builtInTips.Tips
+            .Select(tip => new BuiltInTipViewModel(tip, _builtInTips.Save, FindAgents, _log))
+            .ToList();
         TipList.ItemsSource = tips;
         TipList.SelectedItem = tips.FirstOrDefault(t => t.Tip.Id == selectId) ?? tips.FirstOrDefault();
     }
@@ -218,7 +221,9 @@ public partial class SettingsWindow : Window
     private void OnTipSelected(object sender, System.Windows.Controls.SelectionChangedEventArgs e)
     {
         var selected = TipList.SelectedItem as BuiltInTipViewModel;
+        (TipDetails.DataContext as BuiltInTipViewModel)?.ForgetAgentDetails();
         TipDetails.DataContext = selected;
+        selected?.LoadAgentDetails();
         TipDetails.Visibility = selected is null ? Visibility.Collapsed : Visibility.Visible;
         NoSelection.Visibility = selected is null ? Visibility.Visible : Visibility.Collapsed;
     }
@@ -226,6 +231,41 @@ public partial class SettingsWindow : Window
     private void OnAddUrlClicked(object sender, RoutedEventArgs e) => Add(BuiltInTipKind.Url);
 
     private void OnAddPowerShellClicked(object sender, RoutedEventArgs e) => Add(BuiltInTipKind.Execute);
+
+    private void OnAddAiChatClicked(object sender, RoutedEventArgs e) => Add(BuiltInTipKind.AiChat);
+
+    /// <summary>Looks for the agents again each time, so one installed while Settings is open is found.</summary>
+    private static AgentLocator FindAgents() => new(AgentSearchPaths.FromEnvironment(), new SystemAgentFiles());
+
+    private void OnChooseFolderClicked(object sender, RoutedEventArgs e)
+    {
+        if (TipDetails.DataContext is not BuiltInTipViewModel tip)
+        {
+            return;
+        }
+
+        var dialog = new Microsoft.Win32.OpenFolderDialog { Title = "Choose the folder to run the agent in" };
+        if (tip.HasFolder && Directory.Exists(tip.Folder))
+        {
+            dialog.InitialDirectory = tip.Folder;
+        }
+
+        if (dialog.ShowDialog(this) == true)
+        {
+            tip.Folder = dialog.FolderName;
+        }
+    }
+
+    private void OnUseDefaultFolderClicked(object sender, RoutedEventArgs e)
+    {
+        if (TipDetails.DataContext is BuiltInTipViewModel tip)
+        {
+            tip.Folder = "";
+        }
+    }
+
+    private void OnCheckAgentAgainClicked(object sender, RoutedEventArgs e) =>
+        (TipDetails.DataContext as BuiltInTipViewModel)?.LoadAgentDetails();
 
     private void Add(BuiltInTipKind kind)
     {

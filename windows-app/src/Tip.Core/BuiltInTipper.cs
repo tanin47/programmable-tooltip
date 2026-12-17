@@ -86,6 +86,24 @@ public sealed class BuiltInTipper
                     },
                 ];
 
+            case BuiltInTipKind.AiChat when !string.IsNullOrEmpty(tip.Command):
+                // As on the Mac: the prompt has the selected text in it as it is. It goes to the agent on stdin, never
+                // on a command line, so it can't run as a command.
+                return
+                [
+                    new TipItem
+                    {
+                        Type = TipType.AiChat,
+                        RawLabel = FillLabel(tip.Name, input, null),
+                        Value = tip.Command.Replace("{input}", input, StringComparison.Ordinal),
+                        Agent = string.IsNullOrEmpty(tip.Agent) ? "claude" : tip.Agent,
+                        Folder = string.IsNullOrEmpty(tip.Folder) ? null : tip.Folder,
+                        Model = string.IsNullOrEmpty(tip.Model) ? null : tip.Model,
+                        Fast = tip.Fast,
+                        PermissionMode = tip.PermissionMode,
+                    },
+                ];
+
             default:
                 return [];
         }
