@@ -72,7 +72,7 @@ public sealed class Tipper
             [
                 TipItem.SpecialNotice(
                     $"No tips. Turn on built-in tips in Settings, or put a provider script in {_locator.Folder}.",
-                    NoticeAction.OpenSettings),
+                    NoticeAction.OpenBuiltInTipsSettings),
             ];
         }
 
@@ -91,7 +91,7 @@ public sealed class Tipper
 
             case ProviderResolution.Unrunnable unrunnable:
                 _log.Error(unrunnable.Reason);
-                return [TipItem.SpecialNotice(unrunnable.Reason, NoticeAction.OpenProviderFolder)];
+                return [TipItem.SpecialNotice(unrunnable.Reason, NoticeAction.OpenProgrammableTipsSettings)];
 
             case ProviderResolution.Runnable runnable:
                 return await RunAsync(runnable.Command, cancellationToken).ConfigureAwait(false);

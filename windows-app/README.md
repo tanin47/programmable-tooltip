@@ -13,8 +13,8 @@ What works
 * Starting at sign-in. It's turned on the first time Tip starts, and you can turn it off in **Settings** or in Task Manager's **Startup apps**. Debug builds never turn it on or change it themselves, so they don't replace an installed Tip.
 * Reading the selection in any app (see [How Tip reads the selection](#how-tip-reads-the-selection)).
 * Built-in tips, set up in **Settings > Built-in Tips** without code (see [Built-in tips](#built-in-tips)).
-* The provider script, with `text`, `url` and `execute` items and `autoExecuteIfFirst`, as described in [PROVIDER_SCRIPT.md](../PROVIDER_SCRIPT.md).
-* The same notices as on the Mac when the script fails, prints malformed JSON or times out after 15 seconds.
+* The provider script, with `text`, `url` and `execute` items and `autoExecuteIfFirst`, as described in [PROVIDER_SCRIPT.md](../PROVIDER_SCRIPT.md). **Settings > Programmable Tips** shows where it goes, whether Tip can run it and why not, and an instruction to paste into an AI agent to write it.
+* The same notices as on the Mac when the script fails, prints malformed JSON or times out after 15 seconds. When Tip can't run the script at all, picking the notice opens **Settings > Programmable Tips**, which explains why.
 * The arrow keys, Return and Escape in the tooltip, and a light or dark look that follows Windows.
 
 Not yet: AI chat, both as `ai_chat` items (they're hidden for now) and as built-in tips, localization, analytics, crash reporting, an installer and updates.
@@ -76,7 +76,9 @@ Batch files (`provider.cmd`, `provider.bat`) aren't supported on purpose: cmd.ex
 
 `url` items must be URLs with a scheme, e.g. `https://` or `idea://`. Tip doesn't open file paths, which Windows would run if they're programs.
 
-The example, [`scripts/provider.ps1`](../scripts/provider.ps1), needs nothing installed. Install it from the tray menu.
+The example, [`scripts/provider.ps1`](../scripts/provider.ps1), needs nothing installed. Install it from **Settings > Programmable Tips** or the tray menu. Tip never replaces a provider script you already have.
+
+**Settings > Programmable Tips** opens the script in Notepad rather than with its default app, since opening a `.py` or `.js` file usually runs it.
 
 
 How Tip reads the selection

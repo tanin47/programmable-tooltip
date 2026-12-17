@@ -62,7 +62,7 @@ public partial class App : Application
             new SelectionReader(log),
             log,
             () => hotkey.Current?.ToString() ?? "the shortcut",
-            () => OpenSettings(SettingsTab.BuiltInTips));
+            OpenSettings);
         hotkey.Pressed += async (_, _) => await controller.OpenAsync();
 
         SetUpStartAtSignIn(isFirstLaunch);

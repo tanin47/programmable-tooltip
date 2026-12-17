@@ -1,4 +1,3 @@
-using System.Reflection;
 using System.Windows;
 using Tip.Core;
 using Forms = System.Windows.Forms;
@@ -58,10 +57,7 @@ public sealed class TrayIcon : IDisposable
 
     private void InstallExampleProvider()
     {
-        var existing = ProviderLocator.ScriptNames
-            .Select(name => Path.Combine(AppPaths.ProviderFolder, name))
-            .FirstOrDefault(File.Exists);
-        if (existing is not null)
+        if (ProviderScriptFiles.Existing() is { } existing)
         {
             MessageBox.Show(
                 $"You already have a provider script:\n\n{existing}\n\nTip won't replace it. Rename or move it "
@@ -72,14 +68,7 @@ public sealed class TrayIcon : IDisposable
             return;
         }
 
-        Directory.CreateDirectory(AppPaths.ProviderFolder);
-        var destination = Path.Combine(AppPaths.ProviderFolder, "provider.ps1");
-        using (var source = Assembly.GetExecutingAssembly().GetManifestResourceStream("Tip.App.ExampleProvider.ps1")!)
-        using (var file = File.Create(destination))
-        {
-            source.CopyTo(file);
-        }
-
+        var destination = ProviderScriptFiles.InstallExample();
         _log.Info($"Installed the example provider script at {destination}.");
         ShowNotification("Example installed", $"Select some text and try it. Edit {destination} to make it yours.");
         AppPaths.OpenFolder(AppPaths.ProviderFolder);

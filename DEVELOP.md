@@ -115,7 +115,7 @@ xcrun swift-format lint --configuration .swiftformat --recursive --strict mac-ap
 Continuous integration
 -----------------------
 
-GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every push to `main`:
+The **mac-ci** workflow (`.github/workflows/mac-ci.yml`) runs on every pull request and every push to `main`:
 
 * **Build and test**: builds the app and runs the UI tests on GitHub's `xcode-27` macOS runner with Xcode 27.2. A failed test is retried once. If the job fails, download the `TestResults` artifact and open it in Xcode to see what happened.
 * **Format and lint**: runs the two swift-format commands above and fails if the code has lint errors or isn't formatted.
@@ -123,7 +123,7 @@ GitHub Actions (`.github/workflows/ci.yml`) runs on every pull request and every
 
 Two more workflows publish releases: one builds the direct download when a GitHub release is published, and one uploads the App Store build to TestFlight when you run it (see [Release](#release)).
 
-When you move to a new Xcode version, update `XCODE_PATH` and `runs-on` in all three workflows.
+When you move to a new Xcode version, update `XCODE_PATH` and `runs-on` in all three of these workflows: `mac-ci.yml`, `release.yml` and `publish-testflight.yml`.
 
 
 Release
@@ -262,4 +262,4 @@ Use `-r win-arm64` for Windows on ARM.
 
 ### Continuous integration
 
-`.github/workflows/windows-ci.yml` builds, tests and checks formatting on `windows-latest` for every pull request and every push to `main`. It also publishes the app for x64 and ARM64 and uploads it as the `ProgrammableTooltip-windows` artifact, so a pull request can be tried without building it. The builds aren't signed, so Windows SmartScreen warns before running them.
+The **windows-ci** workflow (`.github/workflows/windows-ci.yml`) builds, tests and checks formatting on `windows-latest` for every pull request and every push to `main`. It also publishes the app for x64 and ARM64 and uploads it as the `ProgrammableTooltip-windows` artifact, so a pull request can be tried without building it. The builds aren't signed, so Windows SmartScreen warns before running them.

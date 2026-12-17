@@ -53,7 +53,19 @@ public sealed class TipperTests : IDisposable
         var tip = Assert.Single(await tipper.MakeTipsAsync(Args, continuous: false));
 
         Assert.Equal(TipType.SpecialNotice, tip.Type);
-        Assert.Equal(NoticeAction.OpenSettings, tip.Notice);
+        Assert.Equal(NoticeAction.OpenBuiltInTipsSettings, tip.Notice);
+    }
+
+    [Fact]
+    public async Task SendsAScriptThatCannotRunToTheProgrammableTipsSettings()
+    {
+        File.WriteAllText(Path.Combine(_folder, "provider.cmd"), "@echo []");
+        var tipper = new Tipper(new ProviderLocator(_folder, new SystemCommandLookup()), _log);
+
+        var tip = Assert.Single(await tipper.MakeTipsAsync(Args, continuous: false));
+
+        Assert.Equal(NoticeAction.OpenProgrammableTipsSettings, tip.Notice);
+        Assert.Contains("Batch files", tip.Label);
     }
 
     [Fact]

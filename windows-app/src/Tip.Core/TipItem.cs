@@ -15,8 +15,11 @@ public enum NoticeAction
 {
     None,
     OpenLog,
-    OpenProviderFolder,
-    OpenSettings,
+    /// <summary>Settings > Built-in Tips, e.g. when there are no tips at all.</summary>
+    OpenBuiltInTipsSettings,
+
+    /// <summary>Settings > Programmable Tips, e.g. when the provider script can't be run.</summary>
+    OpenProgrammableTipsSettings,
 }
 
 /// <summary>One item in the tooltip. The fields follow the provider script contract in PROVIDER_SCRIPT.md.</summary>
