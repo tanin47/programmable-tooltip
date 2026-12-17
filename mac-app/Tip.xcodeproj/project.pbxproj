@@ -23,6 +23,7 @@
 		EC2A22CC862D8F6ECDABC5A7 /* ChatTipConstructor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8AE7166B0ABFDD9C592FDE4D /* ChatTipConstructor.swift */; };
 		95817A509367FFF00300F69B /* TooltipPopoverCornerRadius.swift in Sources */ = {isa = PBXBuildFile; fileRef = 419B46747ECB58F069DC9E56 /* TooltipPopoverCornerRadius.swift */; };
 		D51378E62DECF74300717602 /* Aptabase in Frameworks */ = {isa = PBXBuildFile; productRef = D51378E52DECF74300717602 /* Aptabase */; };
+		5E7A1C0F2F0B4E6A9C3D8B71 /* Sentry in Frameworks */ = {isa = PBXBuildFile; productRef = 5E7A1C0E2F0B4E6A9C3D8B71 /* Sentry */; };
 		F30099B323B870780000B9E3 /* RobotoMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F30099B123B86DC20000B9E3 /* RobotoMono-Regular.ttf */; };
 		F30099B523B8707B0000B9E3 /* RobotoMono-Regular.ttf in Resources */ = {isa = PBXBuildFile; fileRef = F30099B123B86DC20000B9E3 /* RobotoMono-Regular.ttf */; };
 		F318018423D417F7000E17A5 /* good_provider.rb in Resources */ = {isa = PBXBuildFile; fileRef = F318018223D415A4000E17A5 /* good_provider.rb */; };
@@ -195,6 +196,7 @@
 			files = (
 				FA0A30052C19816A0090447C /* SQLite in Frameworks */,
 				D51378E62DECF74300717602 /* Aptabase in Frameworks */,
+				5E7A1C0F2F0B4E6A9C3D8B71 /* Sentry in Frameworks */,
 				FABF72A72C4560AD005D5907 /* Settings in Frameworks */,
 				FA7D74022C116EDE00D92D49 /* RswiftLibrary in Frameworks */,
 				6BB5D9831A795589F56620D3 /* Sparkle in Frameworks */,
@@ -467,6 +469,7 @@
 				FA0A30042C19816A0090447C /* SQLite */,
 				FABF72A62C4560AD005D5907 /* Settings */,
 				D51378E52DECF74300717602 /* Aptabase */,
+				5E7A1C0E2F0B4E6A9C3D8B71 /* Sentry */,
 				1D82C63214C29A16257FF2E0 /* Sparkle */,
 			);
 			productName = test2;
@@ -529,6 +532,7 @@
 				FABF72A52C4560AC005D5907 /* XCRemoteSwiftPackageReference "Settings" */,
 				D51378E42DECF74300717602 /* XCRemoteSwiftPackageReference "aptabase-swift" */,
 				927D24CB7B3FBF4B959CBF5D /* XCRemoteSwiftPackageReference "Sparkle" */,
+				5E7A1C0D2F0B4E6A9C3D8B71 /* XCRemoteSwiftPackageReference "sentry-cocoa" */,
 			);
 			productRefGroup = F300997523B8159D0000B9E3 /* Products */;
 			projectDirPath = "";
@@ -1130,6 +1134,14 @@
 				minimumVersion = 2.10.1;
 			};
 		};
+		5E7A1C0D2F0B4E6A9C3D8B71 /* XCRemoteSwiftPackageReference "sentry-cocoa" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/getsentry/sentry-cocoa.git";
+			requirement = {
+				kind = upToNextMajorVersion;
+				minimumVersion = 9.37.0;
+			};
+		};
 /* End XCRemoteSwiftPackageReference section */
 
 /* Begin XCSwiftPackageProductDependency section */
@@ -1162,6 +1174,11 @@
 			isa = XCSwiftPackageProductDependency;
 			package = 927D24CB7B3FBF4B959CBF5D /* XCRemoteSwiftPackageReference "Sparkle" */;
 			productName = Sparkle;
+		};
+		5E7A1C0E2F0B4E6A9C3D8B71 /* Sentry */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 5E7A1C0D2F0B4E6A9C3D8B71 /* XCRemoteSwiftPackageReference "sentry-cocoa" */;
+			productName = Sentry;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

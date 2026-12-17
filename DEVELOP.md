@@ -34,6 +34,16 @@ APTABASE_APP_KEY=A-US-1234567890 xcodebuild -scheme debug -skipPackagePluginVali
 
 The key ends up in the app's `Info.plist` as `AptabaseAppKey`. Xcode only sees the variable when it's started from a shell where the variable is set; when building from the Xcode app, either launch Xcode that way, or pass the value as a build setting instead (`xcodebuild APTABASE_APP_KEY=A-US-1234567890 ...`).
 
+### Crash reporting
+
+The app reports crashes and errors with [Sentry](https://github.com/getsentry/sentry-cocoa) only when it's built with a Sentry DSN. Without one, Sentry isn't started and nothing is sent. It works like the Aptabase key: set the `SENTRY_DSN` environment variable (or build setting), and it ends up in `Info.plist` as `SentryDSN`.
+
+```sh
+SENTRY_DSN=https://<key>@<host>/<project> xcodebuild -scheme debug -skipPackagePluginValidation -skipMacroValidation build
+```
+
+`TipAppDelegate.startCrashReporting()` sets Sentry up to send only crashes, errors and session counts: no performance tracing, no breadcrumbs, and no user or device name. Events are tagged with the environment `debug`, `app-store` or `direct`.
+
 ### Code signing
 
 The project is set up with the maintainer's Apple team (`DEVELOPMENT_TEAM`). To build and run it yourself, either:
@@ -146,7 +156,7 @@ The build is signed with the Mac App Store provisioning profile in `mac-app/rele
 
 #### Secrets
 
-Besides `NOTARY_APPLE_ID`, `NOTARY_PASSWORD` and `APTABASE_APP_KEY` from the [direct download's secrets](#secrets-1), which it uses to upload and build in the same way, the workflow needs:
+Besides `NOTARY_APPLE_ID`, `NOTARY_PASSWORD`, `APTABASE_APP_KEY` and `SENTRY_DSN` from the [direct download's secrets](#secrets-1), which it uses to upload and build in the same way, the workflow needs:
 
 | Secret | What it is |
 | --- | --- |
@@ -182,6 +192,7 @@ The workflow needs these repository secrets (**Settings > Secrets and variables 
 | `NOTARY_PASSWORD` | An [app-specific password](https://support.apple.com/102654) for that Apple ID |
 | `SPARKLE_PRIVATE_KEY` | The private EdDSA key that signs updates. `generate_keys -x key.txt && gh secret set SPARKLE_PRIVATE_KEY < key.txt && rm key.txt` |
 | `APTABASE_APP_KEY` | The analytics key (see [Analytics](#analytics)). Optional; without it the release sends no analytics |
+| `SENTRY_DSN` | The crash reporting DSN (see [Crash reporting](#crash-reporting)). Optional; without it the release sends no crash reports |
 
 The private EdDSA key lives in the login keychain of the Mac that generated it (the item is named "Private key for signing Sparkle updates"), and its public half is `SPARKLE_PUBLIC_ED_KEY` in the Xcode project. **Back it up**: without it, you can't publish an update that installed copies will accept. `generate_keys` is one of Sparkle's tools; after a build, it's in `SourcePackages/artifacts/sparkle/Sparkle/bin` in the derived data folder.
 

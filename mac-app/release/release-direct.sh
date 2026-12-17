@@ -17,6 +17,7 @@
 #   SPARKLE_ED_KEY_FILE File with the private EdDSA key that signs the update (default: the key in the login
 #                       keychain).
 #   APTABASE_APP_KEY    Analytics key to build with (see DEVELOP.md).
+#   SENTRY_DSN          Crash reporting DSN to build with (see DEVELOP.md).
 
 set -eu
 

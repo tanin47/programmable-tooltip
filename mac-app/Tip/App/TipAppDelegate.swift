@@ -1,6 +1,7 @@
 import Aptabase
 import OSLog
 import RswiftResources
+import Sentry
 import Settings
 import SwiftUI
 
@@ -269,8 +270,45 @@ extension TipAppDelegate: NSWindowDelegate {
     #endif
 }
 
+extension TipAppDelegate {
+    // Crash reports are only sent by builds made with a Sentry DSN (the SENTRY_DSN environment variable at build
+    // time). Without one, Sentry isn't started and nothing is sent.
+    private func startCrashReporting() {
+        guard let dsn = Bundle.main.object(forInfoDictionaryKey: "SentryDSN") as? String, !dsn.isEmpty else {
+            return
+        }
+        SentrySDK.start { options in
+            options.dsn = dsn
+            #if DEBUG
+                options.environment = "debug"
+            #elseif DIRECT_DISTRIBUTION
+                options.environment = "direct"
+            #else
+                options.environment = "app-store"
+            #endif
+            // Only crashes and errors: no tracing, no personal data, and no breadcrumbs that could hold the
+            // selected text, URLs or provider script output.
+            options.sendDefaultPii = false
+            options.tracesSampleRate = 0
+            options.enableAutoPerformanceTracing = false
+            options.enableNetworkTracking = false
+            options.enableNetworkBreadcrumbs = false
+            options.enableCaptureFailedRequests = false
+            options.enableAutoBreadcrumbTracking = false
+            options.beforeSend = { event in
+                event.user = nil
+                event.serverName = nil
+                event.breadcrumbs = nil
+                return event
+            }
+        }
+    }
+}
+
 extension TipAppDelegate: NSApplicationDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
+        startCrashReporting()
+
         // Analytics are only sent by builds made with an Aptabase app key (the APTABASE_APP_KEY environment
         // variable at build time). Without a key, Aptabase isn't initialized and every trackEvent call is a no-op.
         if let appKey = Bundle.main.object(forInfoDictionaryKey: "AptabaseAppKey") as? String, !appKey.isEmpty {
