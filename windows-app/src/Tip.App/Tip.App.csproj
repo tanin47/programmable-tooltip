@@ -30,4 +30,8 @@
     <EmbeddedResource Include="..\..\..\scripts\provider.ps1" LogicalName="Tip.App.ExampleProvider.ps1" Link="Assets\provider.ps1" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Markdig" Version="1.6.0" />
+  </ItemGroup>
+
 </Project>

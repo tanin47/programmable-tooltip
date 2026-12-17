@@ -63,9 +63,6 @@ public sealed class Tipper
             return [notice];
         }
 
-        // TODO: AI chat isn't on Windows yet. Hide those items rather than show ones that do nothing.
-        tips = tips.Where(t => t.Type != TipType.AiChat).ToList();
-
         if (tips.Count == 0 && !continuous)
         {
             return

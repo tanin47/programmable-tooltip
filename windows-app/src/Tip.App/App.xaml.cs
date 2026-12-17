@@ -1,5 +1,7 @@
 using System.Windows;
+using Tip.App.Chat;
 using Tip.Core;
+using Tip.Core.Chat;
 
 namespace Tip.App;
 
@@ -52,17 +54,23 @@ public partial class App : Application
         settings.Changed += (_, _) => tray.ShowShortcut(hotkey.Current);
 
         var lookup = new SystemCommandLookup();
+        var providerLocator = new ProviderLocator(AppPaths.ProviderFolder, lookup);
         var builtInTips = _builtInTips = new BuiltInTipStore(AppPaths.BuiltInTipsFile, log);
-        var tipper = new Tipper(
-            new ProviderLocator(AppPaths.ProviderFolder, lookup),
-            log,
-            builtIn: new BuiltInTipper(builtInTips, lookup, log));
+        var tipper = new Tipper(providerLocator, log, builtIn: new BuiltInTipper(builtInTips, lookup, log));
+
+        // Look for the agents each time a chat opens, so one installed while Tip runs is found.
+        var chats = new ChatBackendFactory(
+            providerLocator,
+            () => new AgentLocator(AgentSearchPaths.FromEnvironment(), new SystemAgentFiles()),
+            AppPaths.ChatFolder,
+            log);
         var controller = new TooltipController(
             tipper,
             new SelectionReader(log),
             log,
             () => hotkey.Current?.ToString() ?? "the shortcut",
-            OpenSettings);
+            OpenSettings,
+            tip => OpenChat(chats, tip));
         hotkey.Pressed += async (_, _) => await controller.OpenAsync();
 
         SetUpStartAtSignIn(isFirstLaunch);
@@ -137,6 +145,13 @@ public partial class App : Application
 
         _settingsWindow.ShowTab(tab);
         _settingsWindow.Activate();
+    }
+
+    private void OpenChat(ChatBackendFactory chats, TipItem tip)
+    {
+        var window = new ChatWindow(new ChatConversation(tip.Label, chats.Create(tip)), _log!);
+        window.Show();
+        window.Activate();
     }
 
     protected override void OnExit(ExitEventArgs e)

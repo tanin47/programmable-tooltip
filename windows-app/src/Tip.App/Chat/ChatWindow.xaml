@@ -1,0 +1,87 @@
+<Window x:Class="Tip.App.Chat.ChatWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Icon="/Assets/app.ico"
+        Width="520"
+        Height="620"
+        MinWidth="360"
+        MinHeight="300"
+        WindowStartupLocation="Manual"
+        UseLayoutRounding="True"
+        FontFamily="Segoe UI Variable Text, Segoe UI"
+        FontSize="13">
+
+    <DockPanel>
+        <!-- The agent's account and model, and Claude Code's permission mode. Hidden for a provider script's chat. -->
+        <Border x:Name="AgentBar"
+                DockPanel.Dock="Top"
+                Padding="14,8"
+                BorderThickness="0,0,0,1"
+                BorderBrush="{x:Static SystemColors.ControlLightBrush}"
+                Background="{x:Static SystemColors.ControlLightLightBrush}">
+            <DockPanel>
+                <ComboBox x:Name="PermissionModeBox"
+                          DockPanel.Dock="Right"
+                          MinWidth="150"
+                          VerticalAlignment="Center"
+                          AutomationProperties.Name="Permission mode"
+                          SelectionChanged="OnPermissionModeChanged" />
+                <StackPanel VerticalAlignment="Center" Margin="0,0,12,0">
+                    <TextBlock x:Name="AccountText" TextTrimming="CharacterEllipsis" />
+                    <TextBlock x:Name="ModelText"
+                               TextTrimming="CharacterEllipsis"
+                               Foreground="{x:Static SystemColors.GrayTextBrush}" />
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <!-- What you type. Enter sends; Shift+Enter starts a new line. -->
+        <Border DockPanel.Dock="Bottom"
+                Padding="12,10"
+                BorderThickness="0,1,0,0"
+                BorderBrush="{x:Static SystemColors.ControlLightBrush}">
+            <DockPanel>
+                <Button x:Name="SendButton"
+                        DockPanel.Dock="Right"
+                        MinWidth="72"
+                        Margin="8,0,0,0"
+                        Padding="12,4"
+                        VerticalAlignment="Bottom"
+                        Content="Send"
+                        Click="OnSendClicked" />
+                <Grid Background="{x:Static SystemColors.WindowBrush}">
+                    <TextBlock x:Name="InputHint"
+                               Text="Reply…"
+                               Margin="7,6,0,0"
+                               IsHitTestVisible="False"
+                               Foreground="{x:Static SystemColors.GrayTextBrush}" />
+                    <TextBox x:Name="Input"
+                             AcceptsReturn="True"
+                             TextWrapping="Wrap"
+                             MinHeight="30"
+                             MaxHeight="160"
+                             Padding="2,5"
+                             Background="Transparent"
+                             VerticalContentAlignment="Center"
+                             VerticalScrollBarVisibility="Auto"
+                             AutomationProperties.Name="Reply"
+                             PreviewKeyDown="OnInputKeyDown"
+                             TextChanged="OnInputChanged" />
+                </Grid>
+            </DockPanel>
+        </Border>
+
+        <ScrollViewer x:Name="Scroller"
+                      VerticalScrollBarVisibility="Auto"
+                      HorizontalScrollBarVisibility="Disabled"
+                      ScrollChanged="OnScrollChanged">
+            <StackPanel Margin="14,12,14,12">
+                <StackPanel x:Name="MessageList" />
+                <TextBlock x:Name="LoadingText"
+                           Margin="0,6,0,0"
+                           FontStyle="Italic"
+                           Foreground="{x:Static SystemColors.GrayTextBrush}" />
+            </StackPanel>
+        </ScrollViewer>
+    </DockPanel>
+</Window>
