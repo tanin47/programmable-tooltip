@@ -11,8 +11,13 @@ public static class AppPaths
     public static string ProviderFolder { get; } =
         Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".programmable-tooltip");
 
-    public static string LogFolder { get; } =
-        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProgrammableTooltip", "logs");
+    /// <summary>Tip's own files, which people don't need to edit.</summary>
+    public static string DataFolder { get; } =
+        Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "ProgrammableTooltip");
+
+    public static string LogFolder { get; } = Path.Combine(DataFolder, "logs");
+
+    public static string SettingsFile { get; } = Path.Combine(DataFolder, "settings.json");
 
     public static void OpenFolder(string folder)
     {

@@ -13,14 +13,14 @@ public sealed class TooltipController
     private readonly Tipper _tipper;
     private readonly SelectionReader _reader;
     private readonly IScriptLog _log;
-    private readonly string _shortcutName;
+    private readonly Func<string> _shortcutName;
 
     private TooltipWindow? _window;
     private CapturedSelection? _selection;
     private CancellationTokenSource? _run;
     private bool _reading;
 
-    public TooltipController(Tipper tipper, SelectionReader reader, IScriptLog log, string shortcutName)
+    public TooltipController(Tipper tipper, SelectionReader reader, IScriptLog log, Func<string> shortcutName)
     {
         _tipper = tipper;
         _reader = reader;
@@ -64,7 +64,7 @@ public sealed class TooltipController
         {
             window.ShowTips(
             [
-                TipItem.SpecialNotice($"Select some text first, then press {_shortcutName}."),
+                TipItem.SpecialNotice($"Select some text first, then press {_shortcutName()}."),
             ]);
             return;
         }
