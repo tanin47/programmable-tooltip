@@ -14,7 +14,7 @@ public sealed class TooltipController
     private readonly SelectionReader _reader;
     private readonly IScriptLog _log;
     private readonly Func<string> _shortcutName;
-    private readonly Action _openBuiltInTipsSettings;
+    private readonly Action<SettingsTab> _openSettings;
 
     private TooltipWindow? _window;
     private CapturedSelection? _selection;
@@ -26,13 +26,13 @@ public sealed class TooltipController
         SelectionReader reader,
         IScriptLog log,
         Func<string> shortcutName,
-        Action openBuiltInTipsSettings)
+        Action<SettingsTab> openSettings)
     {
         _tipper = tipper;
         _reader = reader;
         _log = log;
         _shortcutName = shortcutName;
-        _openBuiltInTipsSettings = openBuiltInTipsSettings;
+        _openSettings = openSettings;
     }
 
     public async Task OpenAsync()
@@ -140,11 +140,11 @@ public sealed class TooltipController
                     case NoticeAction.OpenLog:
                         AppPaths.OpenFolder(AppPaths.LogFolder);
                         break;
-                    case NoticeAction.OpenProviderFolder:
-                        AppPaths.OpenFolder(AppPaths.ProviderFolder);
+                    case NoticeAction.OpenBuiltInTipsSettings:
+                        _openSettings(SettingsTab.BuiltInTips);
                         break;
-                    case NoticeAction.OpenSettings:
-                        _openBuiltInTipsSettings();
+                    case NoticeAction.OpenProgrammableTipsSettings:
+                        _openSettings(SettingsTab.ProgrammableTips);
                         break;
                 }
 

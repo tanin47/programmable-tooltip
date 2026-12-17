@@ -1,7 +1,12 @@
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Runtime.InteropServices;
 using System.Security;
 using System.Windows;
 using System.Windows.Input;
 using System.Windows.Media;
+using System.Windows.Navigation;
+using System.Windows.Threading;
 using Tip.Core;
 
 namespace Tip.App;
@@ -22,13 +27,20 @@ public partial class SettingsWindow : Window
         _log = log;
         InitializeComponent();
         ShowBuiltInTips();
+        ProviderFolderBox.Text = AppPaths.ProviderFolder;
+        AiInstructionBox.Text = AiInstruction;
+        ShowProviderState();
 
         ResetButton.Content = $"Use {Shortcut.Default}";
         ShowShortcut();
         StartAtSignInBox.IsChecked = StartAtSignIn.IsEnabled;
 
         // Reflect changes made elsewhere, e.g. in Task Manager, when the window comes back.
-        Activated += (_, _) => StartAtSignInBox.IsChecked = StartAtSignIn.IsEnabled;
+        Activated += (_, _) =>
+        {
+            StartAtSignInBox.IsChecked = StartAtSignIn.IsEnabled;
+            ShowProviderState(); // The person may have just written or fixed the script.
+        };
         Closed += (_, _) => _hotkey.Resume();
 
         // KeyDown rather than PreviewKeyDown: an open drop-down, or the shortcut box, uses Escape first.
@@ -42,8 +54,159 @@ public partial class SettingsWindow : Window
         };
     }
 
-    public void ShowTab(SettingsTab tab) =>
-        Tabs.SelectedItem = tab == SettingsTab.BuiltInTips ? BuiltInTipsTab : GeneralTab;
+    public void ShowTab(SettingsTab tab) => Tabs.SelectedItem = tab switch
+    {
+        SettingsTab.BuiltInTips => BuiltInTipsTab,
+        SettingsTab.ProgrammableTips => ProgrammableTipsTab,
+        _ => GeneralTab,
+    };
+
+    /// <summary>An instruction to paste into an AI agent so it writes or changes the provider script.</summary>
+    private static string AiInstruction =>
+        "Read https://github.com/tanin47/programmable-tooltip/blob/main/PROVIDER_SCRIPT.md and follow it to write a "
+            + "provider script for Programmable Tooltip on Windows. Windows differs from the Mac as described in "
+            + "https://github.com/tanin47/programmable-tooltip/blob/main/windows-app/README.md#provider-scripts-on-windows "
+            + $"- in particular, the script goes in {AppPaths.ProviderFolder}, for example as provider.ps1 or "
+            + "provider.py.\n\n"
+            + "[Insert what you want like]\n\n"
+            + "[For any selected text, offer \"Translate to Japanese\". When I pick it, translate the text with "
+            + "https://api.mymemory.translated.net/get and show the Japanese translation in the tooltip.]";
+
+    /// <summary>Shows whether there's a provider script, and whether Tip can run it, as the tooltip would find it.</summary>
+    private void ShowProviderState()
+    {
+        var resolution = new ProviderLocator(AppPaths.ProviderFolder, new SystemCommandLookup()).Resolve([]);
+        string? script = null;
+        switch (resolution)
+        {
+            case ProviderResolution.NotFound:
+                ShowProviderState(
+                    "You don't have a provider script yet. Write one, ask an AI agent to (see below), or start from "
+                        + "the example, which shows a few kinds of tips.",
+                    ProviderStateLook.Missing);
+                break;
+
+            case ProviderResolution.Unrunnable unrunnable:
+                script = unrunnable.ScriptPath;
+                ShowProviderState($"Tip can't run your provider script. {unrunnable.Reason}", ProviderStateLook.Problem);
+                break;
+
+            case ProviderResolution.Runnable runnable:
+                script = runnable.ScriptPath;
+                var runsWith = runnable.Command.FileName == runnable.ScriptPath
+                    ? ""
+                    : $" with {runnable.Command.FileName}";
+                ShowProviderState(
+                    $"Tip runs {runnable.ScriptPath}{runsWith}. If its tips don't look right, check the log.",
+                    ProviderStateLook.Fine);
+                break;
+        }
+
+        InstallExampleButton.Visibility = resolution is ProviderResolution.NotFound
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+        EditProviderButton.Visibility = script is not null && ProviderScriptFiles.CanEdit(script)
+            ? Visibility.Visible
+            : Visibility.Collapsed;
+    }
+
+    private enum ProviderStateLook
+    {
+        Missing,
+        Problem,
+        Fine,
+    }
+
+    private void ShowProviderState(string text, ProviderStateLook look)
+    {
+        ProviderStateText.Text = text;
+        var (background, border) = look switch
+        {
+            ProviderStateLook.Missing => (Color.FromRgb(0xFF, 0xF4, 0xE5), Color.FromRgb(0xF0, 0xA0, 0x30)),
+            ProviderStateLook.Problem => (Color.FromRgb(0xFD, 0xEC, 0xEC), Color.FromRgb(0xD1, 0x34, 0x38)),
+            _ => (Color.FromRgb(0xEE, 0xF6, 0xEE), Color.FromRgb(0x6B, 0xB3, 0x6B)),
+        };
+        ProviderStateBox.Background = new SolidColorBrush(background);
+        ProviderStateBox.BorderBrush = new SolidColorBrush(border);
+    }
+
+    private void OnOpenProviderFolderClicked(object sender, RoutedEventArgs e) =>
+        AppPaths.OpenFolder(AppPaths.ProviderFolder);
+
+    private void OnCopyProviderFolderClicked(object sender, RoutedEventArgs e) => Copy(AppPaths.ProviderFolder);
+
+    private void OnInstallExampleClicked(object sender, RoutedEventArgs e)
+    {
+        try
+        {
+            var path = ProviderScriptFiles.InstallExample();
+            _log.Info($"Installed the example provider script at {path}.");
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            _log.Error($"Couldn't install the example provider script: {ex.Message}");
+            MessageBox.Show(this, ex.Message, Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+        }
+
+        ShowProviderState();
+    }
+
+    private void OnEditProviderClicked(object sender, RoutedEventArgs e)
+    {
+        if (ProviderScriptFiles.Existing() is { } script)
+        {
+            try
+            {
+                ProviderScriptFiles.OpenInEditor(script);
+            }
+            catch (Win32Exception ex)
+            {
+                _log.Error($"Couldn't open {script} in Notepad: {ex.Message}");
+            }
+        }
+    }
+
+    private void OnShowLogClicked(object sender, RoutedEventArgs e) => AppPaths.OpenFolder(AppPaths.LogFolder);
+
+    private void OnCheckProviderClicked(object sender, RoutedEventArgs e) => ShowProviderState();
+
+    private void OnCopyInstructionClicked(object sender, RoutedEventArgs e)
+    {
+        if (!Copy(AiInstruction))
+        {
+            return;
+        }
+
+        CopyInstructionButton.Content = "Copied";
+        var timer = new DispatcherTimer { Interval = TimeSpan.FromSeconds(2) };
+        timer.Tick += (_, _) =>
+        {
+            timer.Stop();
+            CopyInstructionButton.Content = "Copy the instruction";
+        };
+        timer.Start();
+    }
+
+    private bool Copy(string text)
+    {
+        try
+        {
+            Clipboard.SetDataObject(text, copy: true);
+            return true;
+        }
+        catch (COMException ex)
+        {
+            _log.Error($"Couldn't copy: {ex.Message}");
+            MessageBox.Show(this, "The clipboard is busy. Please try again.", Title, MessageBoxButton.OK, MessageBoxImage.Warning);
+            return false;
+        }
+    }
+
+    private void OnLinkClicked(object sender, RequestNavigateEventArgs e)
+    {
+        Process.Start(new ProcessStartInfo(e.Uri.AbsoluteUri) { UseShellExecute = true })?.Dispose();
+        e.Handled = true;
+    }
 
     private void ShowBuiltInTips(string? selectId = null)
     {
@@ -217,4 +380,5 @@ public enum SettingsTab
 {
     General,
     BuiltInTips,
+    ProgrammableTips,
 }

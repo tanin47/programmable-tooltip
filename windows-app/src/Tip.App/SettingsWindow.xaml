@@ -190,6 +190,80 @@
                     </ScrollViewer>
                 </Grid>
             </TabItem>
+
+            <!-- Programmable tips -->
+            <TabItem x:Name="ProgrammableTipsTab" Header="Programmable Tips">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="640" HorizontalAlignment="Left">
+                        <TextBlock Style="{StaticResource Heading}" Text="Programmable Tips" />
+                        <TextBlock Style="{StaticResource Help}"
+                                   Text="Write your own script that decides which tips to show for the selected text, in PowerShell, Python, Ruby, JavaScript or as a program. Tip runs it every time the tooltip opens, so changes apply right away. Put it in this folder:" />
+
+                        <DockPanel Margin="0,8,0,0">
+                            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,3" Content="Open folder" Click="OnOpenProviderFolderClicked" />
+                            <Button DockPanel.Dock="Right" Margin="6,0,0,0" Padding="10,3" Content="Copy" Click="OnCopyProviderFolderClicked" />
+                            <TextBox x:Name="ProviderFolderBox"
+                                     IsReadOnly="True"
+                                     FontFamily="Cascadia Mono, Consolas"
+                                     AutomationProperties.Name="Provider script folder" />
+                        </DockPanel>
+                        <TextBlock Style="{StaticResource Help}"
+                                   Text="Tip runs the first of provider.exe, provider.ps1, provider.py, provider.rb, provider.js and provider.script that it finds there. A provider.script runs with the program on its #! line, so a script from the Mac works as is." />
+
+                        <!-- The script's state: missing, can't run, or fine. -->
+                        <Border x:Name="ProviderStateBox"
+                                Margin="0,14,0,0"
+                                Padding="12"
+                                BorderThickness="1"
+                                CornerRadius="4">
+                            <StackPanel>
+                                <TextBlock x:Name="ProviderStateText" TextWrapping="Wrap" />
+                                <WrapPanel Margin="0,10,0,0">
+                                    <Button x:Name="InstallExampleButton"
+                                            Margin="0,0,6,0"
+                                            Padding="10,3"
+                                            Content="Install the example script (PowerShell)"
+                                            Click="OnInstallExampleClicked" />
+                                    <Button x:Name="EditProviderButton"
+                                            Margin="0,0,6,0"
+                                            Padding="10,3"
+                                            Content="Edit in Notepad"
+                                            Click="OnEditProviderClicked" />
+                                    <Button Margin="0,0,6,0" Padding="10,3" Content="Show log" Click="OnShowLogClicked" />
+                                    <Button Padding="10,3" Content="Check again" Click="OnCheckProviderClicked" />
+                                </WrapPanel>
+                            </StackPanel>
+                        </Border>
+
+                        <TextBlock Margin="0,24,0,0" Style="{StaticResource Heading}" Text="Write it with an AI agent" />
+                        <TextBlock Style="{StaticResource Help}"
+                                   Text="Copy the instruction below and paste it into an AI agent such as Claude Code. Replace the part in square brackets with the tips you want." />
+                        <TextBox x:Name="AiInstructionBox"
+                                 Margin="0,8,0,0"
+                                 IsReadOnly="True"
+                                 TextWrapping="Wrap"
+                                 Height="130"
+                                 VerticalScrollBarVisibility="Auto"
+                                 FontFamily="Cascadia Mono, Consolas"
+                                 FontSize="12"
+                                 AutomationProperties.Name="Instruction for an AI agent" />
+                        <Button x:Name="CopyInstructionButton"
+                                Margin="0,8,0,0"
+                                Padding="10,3"
+                                HorizontalAlignment="Left"
+                                Content="Copy the instruction"
+                                Click="OnCopyInstructionClicked" />
+
+                        <TextBlock Margin="0,24,0,0" TextWrapping="Wrap">
+                            <Hyperlink NavigateUri="https://github.com/tanin47/programmable-tooltip/blob/main/PROVIDER_SCRIPT.md"
+                                       RequestNavigate="OnLinkClicked">How to write a provider script</Hyperlink>
+                            <Run Text=" · " />
+                            <Hyperlink NavigateUri="https://github.com/tanin47/programmable-tooltip/blob/main/windows-app/README.md#provider-scripts-on-windows"
+                                       RequestNavigate="OnLinkClicked">What's different on Windows</Hyperlink>
+                        </TextBlock>
+                    </StackPanel>
+                </ScrollViewer>
+            </TabItem>
         </TabControl>
     </DockPanel>
 </Window>
