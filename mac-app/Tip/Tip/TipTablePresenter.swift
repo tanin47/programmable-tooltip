@@ -43,6 +43,7 @@ class TipTableViewPresenter: ObservableObject {
             updateHandlers()
             selectedIndex = 0
             committedIndex = -1
+            pointerLocationAtLastHover = NSEvent.mouseLocation
         }
     }
     @Published
@@ -57,6 +58,9 @@ class TipTableViewPresenter: ObservableObject {
             selectedIndexDidChanged.send(selectedIndex)
         }
     }
+
+    /// Where the mouse pointer was when the tips appeared, or when a hover last changed the selection.
+    private var pointerLocationAtLastHover: NSPoint?
 
     @Published
     var sizeThatFits: CGSize = CGSize(width: Constants.maxAllowWidth, height: 100)
@@ -156,6 +160,18 @@ class TipTableViewPresenter: ObservableObject {
         }
 
         sizeThatFits = CGSize(width: widthThatFits, height: heightThatFits + 1)  // + 1 for border
+    }
+
+    /// Selects the row under the mouse pointer, but only if the pointer has moved.
+    ///
+    /// Rows that move under a pointer that stays still report a hover too: while the tooltip grows from the loading
+    /// label and moves into place, or when the list scrolls to follow the keyboard. Selecting those rows would replace
+    /// the selection the person expects, such as the first row, with whichever row passed under the pointer.
+    func selectOnHover(_ index: Int) {
+        let location = NSEvent.mouseLocation
+        guard location != pointerLocationAtLastHover else { return }
+        pointerLocationAtLastHover = location
+        selectedIndex = index
     }
 
     private enum Movement {
