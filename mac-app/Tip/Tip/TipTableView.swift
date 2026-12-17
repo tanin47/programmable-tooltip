@@ -38,7 +38,7 @@ struct TipTableView: View {
                                     },
                                     onHoverListener: { isHovering in
                                         if isHovering {
-                                            presenter.selectedIndex = idx
+                                            presenter.selectOnHover(idx)
                                         }
                                     }
                                 )
