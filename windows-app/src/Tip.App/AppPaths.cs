@@ -21,6 +21,9 @@ public static class AppPaths
 
     public static string BuiltInTipsFile { get; } = Path.Combine(DataFolder, "built-in-tips.json");
 
+    /// <summary>Where an AI chat runs its agent when the chat names no folder.</summary>
+    public static string ChatFolder { get; } = Path.Combine(DataFolder, "chat");
+
     public static void OpenFolder(string folder)
     {
         Directory.CreateDirectory(folder);

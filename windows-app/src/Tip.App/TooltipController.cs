@@ -15,6 +15,7 @@ public sealed class TooltipController
     private readonly IScriptLog _log;
     private readonly Func<string> _shortcutName;
     private readonly Action<SettingsTab> _openSettings;
+    private readonly Action<TipItem> _openChat;
 
     private TooltipWindow? _window;
     private CapturedSelection? _selection;
@@ -26,13 +27,15 @@ public sealed class TooltipController
         SelectionReader reader,
         IScriptLog log,
         Func<string> shortcutName,
-        Action<SettingsTab> openSettings)
+        Action<SettingsTab> openSettings,
+        Action<TipItem> openChat)
     {
         _tipper = tipper;
         _reader = reader;
         _log = log;
         _shortcutName = shortcutName;
         _openSettings = openSettings;
+        _openChat = openChat;
     }
 
     public async Task OpenAsync()
@@ -152,7 +155,8 @@ public sealed class TooltipController
                 break;
 
             case TipType.AiChat:
-                window.ShowStatus("AI chat isn't available on Windows yet.");
+                window.CloseBy(TooltipCloseReason.Done);
+                _openChat(tip);
                 break;
         }
     }

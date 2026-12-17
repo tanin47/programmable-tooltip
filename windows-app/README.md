@@ -13,11 +13,34 @@ What works
 * Starting at sign-in. It's turned on the first time Tip starts, and you can turn it off in **Settings** or in Task Manager's **Startup apps**. Debug builds never turn it on or change it themselves, so they don't replace an installed Tip.
 * Reading the selection in any app (see [How Tip reads the selection](#how-tip-reads-the-selection)).
 * Built-in tips, set up in **Settings > Built-in Tips** without code (see [Built-in tips](#built-in-tips)).
-* The provider script, with `text`, `url` and `execute` items and `autoExecuteIfFirst`, as described in [PROVIDER_SCRIPT.md](../PROVIDER_SCRIPT.md). **Settings > Programmable Tips** shows where it goes, whether Tip can run it and why not, and an instruction to paste into an AI agent to write it.
+* The provider script, with `text`, `url`, `execute` and `ai_chat` items and `autoExecuteIfFirst`, as described in [PROVIDER_SCRIPT.md](../PROVIDER_SCRIPT.md). **Settings > Programmable Tips** shows where it goes, whether Tip can run it and why not, and an instruction to paste into an AI agent to write it.
 * The same notices as on the Mac when the script fails, prints malformed JSON or times out after 15 seconds. When Tip can't run the script at all, picking the notice opens **Settings > Programmable Tips**, which explains why.
 * The arrow keys, Return and Escape in the tooltip, and a light or dark look that follows Windows.
+* AI chat from `ai_chat` items, with Claude Code, Codex or the provider script (see [AI chat](#ai-chat)).
 
-Not yet: AI chat, both as `ai_chat` items (they're hidden for now) and as built-in tips, localization, analytics, crash reporting, an installer and updates.
+Not yet: AI chat as built-in tips, localization, analytics, crash reporting, an installer and updates.
+
+
+
+AI chat
+--------
+
+Picking an `ai_chat` item opens a chat window, as on the Mac. The window shows the reply as it's written, in Markdown, and you can keep chatting. Enter sends; Shift+Enter starts a new line. Closing the window, or pressing **Stop**, stops the agent and everything it started.
+
+With `"agent": "claude"` or `"agent": "codex"`, Tip runs [Claude Code](https://claude.com/claude-code) or [Codex](https://developers.openai.com/codex), which you install yourself. Tip looks for them each time a chat opens, so one you install while Tip runs is found:
+
+* A program, `claude.exe` or `codex.exe`, on the `PATH` or where the installers put it: `%USERPROFILE%\.local\bin` (Claude Code's installer), `%APPDATA%\npm`, WinGet's and Scoop's folders, and `%USERPROFILE%\.bun\bin`.
+* An npm install, which has only a `claude.cmd` or `codex.cmd` launcher. Tip doesn't run the launcher, since cmd.exe could run parts of the message as commands. It runs `node` with the package's JavaScript file instead, as the launcher would.
+
+If Tip can't find the agent, the chat says so, with where to install it, and the bar at the top says **Not installed**. Otherwise the bar shows the account it's logged in with and the model. If you aren't logged in, the chat offers a button that runs the agent's login in your browser and then tries again.
+
+The rest works as on the Mac (see [AI chat items in PROVIDER_SCRIPT.md](../PROVIDER_SCRIPT.md#ai-chat-items-chat-with-an-ai-agent)): Claude Code asks before it runs a command, changes a file or opens a web page, with **Allow** and **Deny** buttons and a permission mode menu, and Codex runs in its read-only sandbox. Differences from the Mac:
+
+* Tip passes your message to the agent on stdin rather than as an argument, since a Windows command line holds only about 32,000 characters.
+* Without a `folder`, the agent runs in `%LOCALAPPDATA%\ProgrammableTooltip\chat`. A `folder` can start with `~`, for your home folder.
+* There's no helper script, and nothing to give access to: the Windows app isn't sandboxed, so it runs the agents itself.
+
+Without an `agent`, the provider script runs each turn, with `--chat-session` and `--chat-message`, exactly as on the Mac.
 
 
 

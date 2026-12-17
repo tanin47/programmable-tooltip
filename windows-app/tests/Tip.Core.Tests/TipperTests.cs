@@ -112,7 +112,7 @@ public sealed class TipperTests : IDisposable
     }
 
     [Fact]
-    public async Task HidesAiChatItemsForNow()
+    public async Task ShowsAiChatItems()
     {
         var tipper = MakeTipper("""
             import json
@@ -122,9 +122,9 @@ public sealed class TipperTests : IDisposable
             ]))
             """);
 
-        var tip = Assert.Single(await tipper.MakeTipsAsync(Args, continuous: false));
+        var tips = await tipper.MakeTipsAsync(Args, continuous: false);
 
-        Assert.Equal(TipType.Text, tip.Type);
+        Assert.Equal([TipType.AiChat, TipType.Text], tips.Select(t => t.Type));
     }
 
     private Tipper MakeTipperWithBuiltIns(string pythonSource, params BuiltInTip[] builtIns)
