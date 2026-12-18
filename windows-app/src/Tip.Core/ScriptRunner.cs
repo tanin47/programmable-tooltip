@@ -66,8 +66,8 @@ public static class ScriptRunner
         process.Start();
         process.StandardInput.Close();
 
-        var stdout = new PipeReader(process.StandardOutput);
-        var stderr = new PipeReader(process.StandardError);
+        var stdout = new PipeReader(process.StandardOutput, "Script stdout");
+        var stderr = new PipeReader(process.StandardError, "Script stderr");
 
         using var timeoutSource = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
         timeoutSource.CancelAfter(timeout);
@@ -106,13 +106,13 @@ public static class ScriptRunner
         private readonly StringBuilder _buffer = new();
         private readonly Lock _lock = new();
 
-        public PipeReader(StreamReader reader)
+        public PipeReader(StreamReader reader, string name)
         {
-            Completion = Task.Run(async () =>
+            Completion = PipeThread.Start(name, () =>
             {
                 var chunk = new char[4096];
                 int read;
-                while ((read = await reader.ReadAsync(chunk).ConfigureAwait(false)) > 0)
+                while ((read = reader.Read(chunk)) > 0)
                 {
                     lock (_lock)
                     {
