@@ -42,19 +42,24 @@ jobs:
       - name: Check formatting
         run: dotnet format --verify-no-changes
 
-      # A build to try from the pull request: one self-contained .exe per architecture, no .NET needed.
-      - name: Publish
+      # Installers to try from the pull request, unsigned. The Release workflow builds the signed ones.
+      - name: Install Inno Setup
         run: |
-          foreach ($rid in 'win-x64', 'win-arm64') {
-            dotnet publish src/Tip.App -c Release -r $rid --self-contained `
-              -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true `
-              -o "publish/$rid"
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
             if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
           }
 
-      - name: Upload the app
+      - name: Build the installers
+        run: |
+          foreach ($arch in 'x64', 'arm64') {
+            installer/build-installer.ps1 -Arch $arch
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Upload the installers
         uses: actions/upload-artifact@v7
         with:
           name: ProgrammableTooltip-windows
-          path: windows-app/publish/
+          path: windows-app/build/*/dist/*-Setup.exe
           retention-days: 14

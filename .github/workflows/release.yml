@@ -1,7 +1,7 @@
 name: Release
 
-# Builds the direct-download app for each architecture and attaches it to a GitHub release when the release is
-# published. See "Release" in DEVELOP.md for the secrets this needs.
+# Builds the Mac direct-download app and the Windows installer for each architecture, and attaches them to a GitHub
+# release when the release is published. See "Release" in DEVELOP.md for the secrets this needs.
 on:
   release:
     types: [published]
@@ -13,8 +13,8 @@ env:
   XCODE_PATH: /Applications/Xcode_27.2.app
 
 jobs:
-  direct:
-    name: Direct download (${{ matrix.arch }})
+  mac:
+    name: mac (${{ matrix.arch }})
     runs-on: xcode-27
     timeout-minutes: 60
     strategy:
@@ -84,3 +84,76 @@ jobs:
         run: |
           security delete-keychain "$RUNNER_TEMP/release.keychain-db" || true
           rm -f "$RUNNER_TEMP/sparkle-key" "$RUNNER_TEMP/certificate.p12"
+
+  windows:
+    name: windows (${{ matrix.arch }})
+    runs-on: windows-2025
+    timeout-minutes: 60
+    strategy:
+      # One architecture failing shouldn't stop the other from being published.
+      fail-fast: false
+      matrix:
+        arch: [x64, arm64]
+    defaults:
+      run:
+        working-directory: windows-app
+    env:
+      DOTNET_NOLOGO: 1
+      DOTNET_CLI_TELEMETRY_OPTOUT: 1
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      # The Windows app has no version of its own: it takes the release's, as the Mac app's must match it.
+      - name: Read the version from the tag
+        env:
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          if ($env:RELEASE_TAG -notmatch '^v(\d+\.\d+\.\d+)$') {
+            Write-Error "The release tag must be v<major>.<minor>.<patch>, not $env:RELEASE_TAG"
+            exit 1
+          }
+          "VERSION=$($Matches[1])" >> $env:GITHUB_ENV
+
+      - name: Install Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) {
+            choco install innosetup --no-progress -y
+            if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          }
+
+      - name: Download CodeSignTool
+        run: |
+          $ProgressPreference = 'SilentlyContinue'
+          $dir = "$env:RUNNER_TEMP\codesign"
+          Invoke-WebRequest -Uri "https://www.ssl.com/download/codesigntool-for-windows/" -OutFile "$env:RUNNER_TEMP\CodeSignTool.zip"
+          Expand-Archive -Path "$env:RUNNER_TEMP\CodeSignTool.zip" -DestinationPath $dir -Force
+          # The zip may hold the tool in a folder of its own.
+          $tool = Get-ChildItem -Path $dir -Recurse -Filter CodeSignTool.bat | Select-Object -First 1
+          if (-not $tool) { Write-Error "CodeSignTool.bat isn't in the download"; exit 1 }
+          "CODESIGN_TOOL_DIR=$($tool.DirectoryName)" >> $env:GITHUB_ENV
+
+      - name: Build and sign the installer
+        env:
+          SSL_COM_USERNAME: ${{ secrets.SSL_COM_USERNAME }}
+          SSL_COM_PASSWORD: ${{ secrets.SSL_COM_PASSWORD }}
+          SSL_COM_TOTP_SECRET: ${{ secrets.SSL_COM_TOTP_SECRET }}
+        run: installer/build-installer.ps1 -Arch ${{ matrix.arch }} -Version $env:VERSION -Sign
+
+      - name: Verify the signatures
+        run: |
+          $files = @("build/${{ matrix.arch }}/app/ProgrammableTooltip.exe") + (Get-Item build/${{ matrix.arch }}/dist/*-Setup.exe).FullName
+          foreach ($file in $files) {
+            $signature = Get-AuthenticodeSignature $file
+            if ($signature.Status -ne 'Valid') { Write-Error "$file isn't signed: $($signature.StatusMessage)"; exit 1 }
+            Write-Host "$file is signed by $($signature.SignerCertificate.Subject)"
+          }
+
+      - name: Attach the installer to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload $env:RELEASE_TAG (Get-Item build/${{ matrix.arch }}/dist/*-Setup.exe).FullName --clobber
