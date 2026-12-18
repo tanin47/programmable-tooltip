@@ -271,7 +271,15 @@ public sealed class ChatConversation : Observable
         }
 
         Account = null;
-        Account = await _backend.LoadAccountAsync(CancellationToken.None);
+        try
+        {
+            Account = await _backend.LoadAccountAsync(CancellationToken.None);
+        }
+        catch (Exception e)
+        {
+            // Nothing awaits this, so without this the bar would say it's checking forever.
+            Account = new ChatAccountStatus.Unknown($"Can't tell which account is logged in: {e.Message}");
+        }
     }
 
     /// <summary>Sends what you typed. Returns false, and does nothing, if it can't be sent now.</summary>

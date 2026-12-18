@@ -278,4 +278,15 @@ public class AgentChatTests
             new ChatAccountStatus.NotInstalled(ChatAgent.Codex),
             await ChatAgentInfo.LoadAccountAsync(ChatAgent.Codex, Locator(new FakeFiles()), new TestLog()));
     }
+
+    [Theory]
+    [InlineData("\uFEFF{\"loggedIn\": true, \"email\": \"me@example.com\"}")]
+    [InlineData("Warning: a newer version is available\n{\"loggedIn\": true, \"email\": \"me@example.com\"}\n")]
+    [InlineData("{\n  \"loggedIn\": true,\n  \"email\": \"me@example.com\"\n}\r\nUpdate available!")]
+    public void FindsClaudesAccountAmongOtherOutput(string output)
+    {
+        Assert.Equal(
+            new ChatAccountStatus.LoggedIn(new ChatAccount("me@example.com", null, null)),
+            ChatAccountParser.ParseClaude(output));
+    }
 }

@@ -1,4 +1,3 @@
-using System.ComponentModel;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 
@@ -39,9 +38,9 @@ public static class ChatAgentInfo
                 AccountTimeout,
                 cancellationToken).ConfigureAwait(false);
         }
-        catch (Exception e) when (e is TimeoutException or Win32Exception)
+        catch (Exception e) when (e is not OperationCanceledException)
         {
-            log.Error($"Couldn't check the {agent.DisplayName()} account: {e.Message}");
+            log.Error($"Couldn't check the {agent.DisplayName()} account with {install.Path}: {e.Message}");
             return new ChatAccountStatus.Unknown(UnknownAccount);
         }
 
@@ -51,11 +50,22 @@ public static class ChatAgentInfo
             : ChatAccountParser.ParseCodex(result.Stdout + "\n" + result.Stderr, ReadCodexFile(locator, "auth.json"));
         if (status is not null)
         {
+            log.Info($"{agent.DisplayName()} account: {status.GetType().Name}.");
             return status;
         }
 
+        // Keep what it printed, to see why. It's the account's status, not its tokens.
+        log.Error(
+            $"Couldn't read the {agent.DisplayName()} account from {install.Path} (exit status {result.ExitCode}). "
+                + $"stdout: {Preview(result.Stdout)} stderr: {Preview(result.Stderr)}");
         var detail = result.Stderr.Trim();
-        return new ChatAccountStatus.Unknown(detail.Length > 0 ? detail : UnknownAccount);
+        return new ChatAccountStatus.Unknown(detail.Length > 0 ? Preview(detail) : UnknownAccount);
+    }
+
+    private static string Preview(string text)
+    {
+        var trimmed = text.Trim();
+        return trimmed.Length <= 500 ? trimmed : trimmed[..500] + "…";
     }
 
     /// <summary>The models to pick from for <paramref name="agent"/>, starting with the agent's default.</summary>

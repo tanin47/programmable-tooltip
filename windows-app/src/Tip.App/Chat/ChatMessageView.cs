@@ -2,6 +2,7 @@ using System.ComponentModel;
 using System.Runtime.InteropServices;
 using System.Text.RegularExpressions;
 using System.Windows;
+using System.Windows.Automation;
 using System.Windows.Controls;
 using System.Windows.Data;
 using System.Windows.Documents;
@@ -123,12 +124,14 @@ public sealed partial class ChatMessageView
         };
         DrawMarkdown();
 
-        var copy = LinkButton("Copy");
+        var copy = LinkButton(CopyGlyph, "Copy");
+        copy.ToolTip = "Copy the reply";
+        AutomationProperties.SetName(copy, "Copy the reply");
         copy.Click += (_, _) =>
         {
             if (Copy(_message.Text))
             {
-                copy.Content = "Copied";
+                copy.Content = IconAndText(CopiedGlyph, "Copied");
             }
         };
 
@@ -340,9 +343,31 @@ public sealed partial class ChatMessageView
         Foreground = SystemColors.GrayTextBrush,
     };
 
-    private static Button LinkButton(string text) => new()
+    /// <summary>Copy and CheckMark in Segoe Fluent Icons, which Windows 11 has, and Segoe MDL2 Assets on Windows 10.</summary>
+    private const string CopyGlyph = "\uE8C8";
+
+    private const string CopiedGlyph = "\uE73E";
+
+    private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
+
+    private static StackPanel IconAndText(string glyph, string text)
     {
-        Content = text,
+        var panel = new StackPanel { Orientation = Orientation.Horizontal };
+        panel.Children.Add(new TextBlock
+        {
+            Text = glyph,
+            FontFamily = IconFont,
+            FontSize = 12,
+            Margin = new Thickness(0, 1, 5, 0),
+            VerticalAlignment = VerticalAlignment.Center,
+        });
+        panel.Children.Add(new TextBlock { Text = text, VerticalAlignment = VerticalAlignment.Center });
+        return panel;
+    }
+
+    private static Button LinkButton(string glyph, string text) => new()
+    {
+        Content = IconAndText(glyph, text),
         HorizontalAlignment = HorizontalAlignment.Left,
         Margin = new Thickness(0, 2, 0, 0),
         Padding = new Thickness(0),
