@@ -117,8 +117,7 @@ Continuous integration
 
 The **mac-ci** workflow (`.github/workflows/mac-ci.yml`) runs on every pull request and every push to `main`:
 
-* **Build and test**: builds the app and runs the UI tests on GitHub's `xcode-27` macOS runner with Xcode 27.2. A failed test is retried once. If the job fails, download the `TestResults` artifact and open it in Xcode to see what happened.
-* **Format and lint**: runs the two swift-format commands above and fails if the code has lint errors or isn't formatted.
+* **Build and test (Mac)**: first runs the two swift-format commands above and fails if the code has lint errors or isn't formatted. Then it builds the app and runs the UI tests on GitHub's `xcode-27` macOS runner with Xcode 27.2. A failed test is retried once. If the tests fail, download the `TestResults` artifact and open it in Xcode to see what happened.
 * **App Store and direct builds**: builds the `release` and `release-direct` schemes and checks that only the direct build contains Sparkle.
 
 Two more workflows publish releases: one builds the Mac direct download and the Windows installers when a GitHub release is published, and one uploads the App Store build to TestFlight when you run it (see [Release](#release)).

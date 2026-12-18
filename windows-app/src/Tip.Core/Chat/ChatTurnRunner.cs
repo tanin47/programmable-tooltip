@@ -142,10 +142,10 @@ public static class ChatTurnRunner
         using var _ = process;
         var sawOutput = 0;
 
-        var stdout = Task.Run(async () =>
+        var stdout = PipeThread.Start("Chat stdout", () =>
         {
             string? line;
-            while ((line = await process.StandardOutput.ReadLineAsync().ConfigureAwait(false)) is not null)
+            while ((line = process.StandardOutput.ReadLine()) is not null)
             {
                 foreach (var chatEvent in parser.Parse(line))
                 {
@@ -159,11 +159,11 @@ public static class ChatTurnRunner
             }
         });
         var stderrText = new StringBuilder();
-        var stderr = Task.Run(async () =>
+        var stderr = PipeThread.Start("Chat stderr", () =>
         {
             var chunk = new char[4096];
             int read;
-            while ((read = await process.StandardError.ReadAsync(chunk).ConfigureAwait(false)) > 0)
+            while ((read = process.StandardError.Read(chunk)) > 0)
             {
                 lock (stderrText)
                 {

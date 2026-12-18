@@ -18,7 +18,7 @@ env:
 
 jobs:
   build-and-test:
-    name: Build and test
+    name: Build and test (Mac)
     runs-on: xcode-27
     timeout-minutes: 45
     defaults:
@@ -31,6 +31,21 @@ jobs:
         run: |
           sudo xcode-select -s "$XCODE_PATH"
           xcodebuild -version
+          xcrun swift-format --version
+
+      # First, so a formatting mistake fails in seconds rather than after the UI tests.
+      - name: Lint with swift-format
+        working-directory: .
+        run: xcrun swift-format lint --configuration .swiftformat --recursive --strict --parallel mac-app
+
+      - name: Check formatting
+        working-directory: .
+        run: |
+          xcrun swift-format format --configuration .swiftformat --recursive --in-place --parallel mac-app
+          if ! git diff --exit-code; then
+            echo "::error::Some files aren't formatted. Run the command from DEVELOP.md and commit the result."
+            exit 1
+          fi
 
       # Kept outside mac-app: the project's Run Script phase formats every *.swift path under it.
       - name: Cache Swift packages
@@ -122,25 +137,3 @@ jobs:
           release/verify-distribution.sh "$products/Release/ProgrammableTooltip.app" app-store
           release/verify-distribution.sh "$products/ReleaseDirect/ProgrammableTooltip.app" direct
 
-  format:
-    name: Format and lint
-    runs-on: xcode-27
-    timeout-minutes: 10
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s "$XCODE_PATH"
-          xcrun swift-format --version
-
-      - name: Lint with swift-format
-        run: xcrun swift-format lint --configuration .swiftformat --recursive --strict --parallel mac-app
-
-      - name: Check formatting
-        run: |
-          xcrun swift-format format --configuration .swiftformat --recursive --in-place --parallel mac-app
-          if ! git diff --exit-code; then
-            echo "::error::Some files aren't formatted. Run the command from DEVELOP.md and commit the result."
-            exit 1
-          fi
