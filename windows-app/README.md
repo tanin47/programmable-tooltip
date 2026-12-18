@@ -1,7 +1,7 @@
 Programmable Tooltip for Windows
 =================================
 
-**Work in progress.** This is the first version of the Windows app. It isn't released yet. To build it, see [Windows app in DEVELOP.md](../DEVELOP.md#windows-app).
+**Work in progress.** This is the first version of the Windows app. Each GitHub release has a signed installer for x64 and ARM64, `ProgrammableTooltip-<version>-<arch>-Setup.exe`. To build it, see [Windows app in DEVELOP.md](../DEVELOP.md#windows-app).
 
 Select text in any app, press `Ctrl+Shift+7`, and Tip shows the tips from your provider script next to the selection. It runs in the notification area. Its menu opens Settings, the provider script folder and the log, installs an example provider script, and quits. Double-click the icon to open Settings.
 
@@ -18,7 +18,7 @@ What works
 * The arrow keys, Return and Escape in the tooltip, and a light or dark look that follows Windows.
 * AI chat with Claude Code or Codex, as a built-in tip or from `ai_chat` items, and chats run by the provider script (see [AI chat](#ai-chat)).
 
-Not yet: localization, analytics, crash reporting, an installer and updates.
+Not yet: localization, analytics, crash reporting and updates.
 
 
 

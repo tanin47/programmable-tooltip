@@ -121,7 +121,7 @@ The **mac-ci** workflow (`.github/workflows/mac-ci.yml`) runs on every pull requ
 * **Format and lint**: runs the two swift-format commands above and fails if the code has lint errors or isn't formatted.
 * **App Store and direct builds**: builds the `release` and `release-direct` schemes and checks that only the direct build contains Sparkle.
 
-Two more workflows publish releases: one builds the direct download when a GitHub release is published, and one uploads the App Store build to TestFlight when you run it (see [Release](#release)).
+Two more workflows publish releases: one builds the Mac direct download and the Windows installers when a GitHub release is published, and one uploads the App Store build to TestFlight when you run it (see [Release](#release)).
 
 When you move to a new Xcode version, update `XCODE_PATH` and `runs-on` in all three of these workflows: `mac-ci.yml`, `release.yml` and `publish-testflight.yml`.
 
@@ -171,7 +171,7 @@ Publish a GitHub release tagged `v<version>` (for example, `v4.0.0`):
 gh release create v4.0.0 --title v4.0.0 --generate-notes
 ```
 
-The **Release** workflow (`.github/workflows/release.yml`) then runs `release/release-direct.sh` once for Apple silicon (`arm64`) and once for Intel (`x64`). Each run archives the `release-direct` scheme for that architecture, signs it with Developer ID, notarizes it, and attaches two files to the release:
+The **Release** workflow (`.github/workflows/release.yml`) then runs its `mac` jobs, which run `release/release-direct.sh` once for Apple silicon (`arm64`) and once for Intel (`x64`). Its `windows` jobs build the Windows installers at the same time (see [Windows release](#windows-release)). Each run archives the `release-direct` scheme for that architecture, signs it with Developer ID, notarizes it, and attaches two files to the release:
 
 * `ProgrammableTooltip-<version>-<arch>.dmg`: a disk image with the app and a link to /Applications. Both the app and the disk image are notarized and stapled
 * `appcast-<arch>.xml`: the feed that tells installed copies of that architecture about the new version, with the disk image's EdDSA signature
@@ -252,14 +252,41 @@ On Windows, `dotnet run --project src/Tip.App`. The app has no window: look for 
 
 A Debug build never turns on starting at sign-in, or changes it, by itself; a Release build turns it on the first time it starts (when `%LOCALAPPDATA%\ProgrammableTooltip\settings.json` doesn't exist yet). Either can turn it on and off from **Settings**, which points the `Run` registry value at that build.
 
-To make a single `.exe` that runs without .NET installed:
+### Installer
 
-```sh
-dotnet publish src/Tip.App -c Release -r win-x64 --self-contained -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:EnableCompressionInSingleFile=true -o publish/win-x64
+On Windows, with [Inno Setup](https://jrsoftware.org/isdl.php) 6.3 or later (`winget install JRSoftware.InnoSetup`):
+
+```powershell
+cd windows-app
+installer/build-installer.ps1 -Arch x64     # or arm64
 ```
+
+It publishes the app as one self-contained `.exe`, which needs no .NET installed, and packs it into `build/<arch>/dist/ProgrammableTooltip-<version>-<arch>-Setup.exe`. The version is the `Version` in `Directory.Build.props` unless you pass `-Version`. The installer (`installer/ProgrammableTooltip.iss`):
+
+* Installs for the current user, without admin rights, in `%LOCALAPPDATA%\Programs\Programmable Tooltip`, and adds a Start menu entry.
+* Closes a running Tip before it replaces it, and offers to start Tip at the end. Tip's first start turns on starting at sign-in.
+* Has an uninstaller, under **Settings > Apps**, that stops Tip and removes it from the programs that start at sign-in. It leaves the settings and the provider script.
+
+### Windows release
+
+The [Release](#direct-download) workflow's `windows` jobs build the installer for `x64` and `arm64` from the release tag:
+
+1. The version is the tag without its `v`, e.g. `5.3.0` for `v5.3.0`. The Windows app has no version of its own to match. The job fails if the tag isn't `v<major>.<minor>.<patch>`.
+2. `installer/build-installer.ps1 -Sign` signs the app, the uninstaller and the installer with SSL.com's [CodeSignTool](https://www.ssl.com/guide/esigner-codesigntool-command-guide/), through `installer/sign.ps1`. CodeSignTool reports success even when signing fails, so the script checks what it prints and that Windows sees a valid signature.
+3. The job checks the signatures again and attaches `ProgrammableTooltip-<version>-<arch>-Setup.exe` to the release.
+
+It needs these repository secrets, the same as Superintendent's:
+
+| Secret | What it is |
+| --- | --- |
+| `SSL_COM_USERNAME` | The SSL.com account that holds the code signing certificate |
+| `SSL_COM_PASSWORD` | Its password |
+| `SSL_COM_TOTP_SECRET` | The secret of the account's eSigner one-time passwords, so signing needs no prompt |
+
+To sign on your own PC, unpack CodeSignTool, set `CODESIGN_TOOL_DIR` to its folder and the three variables above, and add `-Sign`.
 
 Use `-r win-arm64` for Windows on ARM.
 
 ### Continuous integration
 
-The **windows-ci** workflow (`.github/workflows/windows-ci.yml`) builds, tests and checks formatting on `windows-latest` for every pull request and every push to `main`. It also publishes the app for x64 and ARM64 and uploads it as the `ProgrammableTooltip-windows` artifact, so a pull request can be tried without building it. The builds aren't signed, so Windows SmartScreen warns before running them.
+The **windows-ci** workflow (`.github/workflows/windows-ci.yml`) builds, tests and checks formatting on `windows-latest` for every pull request and every push to `main`. It also builds the installers for x64 and ARM64 (see [Installer](#installer)) and uploads them as the `ProgrammableTooltip-windows` artifact, so a pull request can be tried without building it. They aren't signed, so Windows SmartScreen warns before running them.

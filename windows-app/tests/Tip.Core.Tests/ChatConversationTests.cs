@@ -48,8 +48,10 @@ public class ChatConversationTests
             }
         }
 
+        public Exception? AccountError { get; init; }
+
         public Task<ChatAccountStatus?> LoadAccountAsync(CancellationToken cancellationToken) =>
-            Task.FromResult(AccountStatus);
+            AccountError is null ? Task.FromResult(AccountStatus) : Task.FromException<ChatAccountStatus?>(AccountError);
     }
 
     private static ChatAccountStatus LoggedIn => new ChatAccountStatus.LoggedIn(new ChatAccount("me@x.com", null, null));
@@ -262,5 +264,17 @@ public class ChatConversationTests
 
         chat.Apply(new ChatEvent.Text("Done"));
         Assert.Null(chat.LoadingText);
+    }
+
+    [Fact]
+    public async Task SaysWhyWhenTheAccountCheckFails()
+    {
+        var chat = new ChatConversation(
+            "Chat",
+            new FakeBackend { Agent = ChatAgent.Claude, AccountError = new InvalidOperationException("Boom") });
+
+        await chat.LoadAccountAsync();
+
+        Assert.Equal("Claude Code: Can't tell which account is logged in: Boom", chat.AccountSummary);
     }
 }

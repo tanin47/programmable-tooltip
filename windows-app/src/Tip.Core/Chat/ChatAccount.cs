@@ -54,7 +54,7 @@ public static class ChatAccountParser
     /// <summary><c>claude auth status --json</c></summary>
     public static ChatAccountStatus? ParseClaude(string output)
     {
-        var json = ChatJson.Parse(output);
+        var json = ChatJson.FindObject(output);
         if (json.GetBool("loggedIn") is not { } loggedIn)
         {
             return null;

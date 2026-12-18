@@ -28,6 +28,28 @@ internal static class ChatJson
             return null;
         }
     }
+
+    /// <summary>
+    /// The JSON object in what a command printed, even with other text around it, e.g. a byte order mark, a warning
+    /// before it or an update notice after it.
+    /// </summary>
+    public static JsonObject? FindObject(string output)
+    {
+        var text = output.Replace("\uFEFF", "", StringComparison.Ordinal);
+        if (Parse(text) is { } whole)
+        {
+            return whole;
+        }
+
+        var start = text.IndexOf('{', StringComparison.Ordinal);
+        var end = text.LastIndexOf('}');
+        if (start >= 0 && end > start && Parse(text[start..(end + 1)]) is { } inside)
+        {
+            return inside;
+        }
+
+        return text.Split('\n').Select(Parse).FirstOrDefault(line => line is not null);
+    }
 }
 
 /// <summary>
