@@ -251,6 +251,19 @@ On Windows, `dotnet run --project src/Tip.App`. The app has no window: look for 
 
 A Debug build never turns on starting at sign-in, or changes it, by itself; a Release build turns it on the first time it starts (when `%LOCALAPPDATA%\ProgrammableTooltip\settings.json` doesn't exist yet). Either can turn it on and off from **Settings**, which points the `Run` registry value at that build.
 
+### Analytics
+
+Like the Mac app, the Windows app sends anonymous usage events to `https://atb.superintendent.app` only when it's built with a self-hosted Aptabase app key (`A-SH-...`). Without one, analytics are off and nothing is sent; with any other kind of key, the app logs an error and sends nothing. Set the `APTABASE_APP_KEY` environment variable when building:
+
+```powershell
+$env:APTABASE_APP_KEY = 'A-SH-1234567890'
+dotnet build
+```
+
+The key ends up in the app's assembly metadata as `AptabaseAppKey`. The [Release](#windows-release) workflow builds the installers with the `APTABASE_APP_KEY` secret.
+
+Aptabase's .NET SDK needs .NET MAUI, so `Tip.Core/Analytics.cs` sends the events itself with Aptabase's API, the same way its SDKs do. It sends `tip_started`, and `tip_process_started`, `tip_process_succeeded` (with the number of tips) and `tip_process_failed` each time the provider script runs.
+
 ### Installer
 
 On Windows, with [Inno Setup](https://jrsoftware.org/isdl.php) 6.3 or later (`winget install JRSoftware.InnoSetup`):
@@ -274,7 +287,7 @@ The [Release](#direct-download) workflow's `windows` jobs build the installer fo
 2. `installer/build-installer.ps1 -Sign` signs the app, the uninstaller and the installer with SSL.com's [CodeSignTool](https://www.ssl.com/guide/esigner-codesigntool-command-guide/), through `installer/sign.ps1`. CodeSignTool reports success even when signing fails, so the script checks what it prints and that Windows sees a valid signature.
 3. The job checks the signatures again and attaches `ProgrammableTooltip-<version>-<arch>-Setup.exe` to the release.
 
-It needs these repository secrets, the same as Superintendent's:
+The installers are built with the `APTABASE_APP_KEY` secret (see [Analytics](#analytics-1)). Signing needs these repository secrets, the same as Superintendent's:
 
 | Secret | What it is |
 | --- | --- |

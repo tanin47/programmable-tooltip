@@ -21,6 +21,11 @@
     <Using Include="System.IO" />
   </ItemGroup>
 
+  <!-- Analytics are only sent by a build made with an Aptabase app key: set APTABASE_APP_KEY when building. See DEVELOP.md. -->
+  <ItemGroup Condition="'$(APTABASE_APP_KEY)' != ''">
+    <AssemblyMetadata Include="AptabaseAppKey" Value="$(APTABASE_APP_KEY)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Tip.Core\Tip.Core.csproj" />
   </ItemGroup>

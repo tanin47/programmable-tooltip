@@ -1,7 +1,7 @@
 Privacy policy
 ===============
 
-Effective: December 18, 2026
+Effective: December 21, 2026
 
 Programmable Tooltip (also known as Tip) never collects the text you select, the output of your provider script, your files, or anything that identifies you personally.
 
@@ -17,10 +17,10 @@ Each event contains:
 
 * The name of the event (see the list below) and, for some events, the number of tips that were shown
 * The app version and build number
-* The macOS version and the Mac model (for example, `MacBookPro18,3`)
+* The macOS version and the Mac model (for example, `MacBookPro18,3`), or on Windows, the Windows version (for example, `10.0.26100.0`). The Windows app doesn't send the PC's model.
 * Your system locale (for example, `en-US`)
 * Whether the app is a debug build
-* A random session ID that the app creates in memory and replaces after one hour of inactivity. It is never saved to disk and isn't linked to you or your Mac.
+* A random session ID that the app creates in memory and replaces after one hour of inactivity. It is never saved to disk and isn't linked to you or your computer.
 * The time of the event
 
 The events are:
@@ -31,7 +31,9 @@ The events are:
 * `tip_external_unix_execution_error`, `tip_external_malformed_json_error`, `tip_external_generic_error`: your provider script failed (only the kind of error, never its output)
 * `tip_text_handler_invoked`, `tip_url_handler_invoked`, `tip_execute_handler_invoked`: you chose a text, URL or execute tip
 
-The app does **not** send the selected text, tip labels or values, URLs, provider script output or errors, file paths, your name, email address, or any device identifier. You can check this in the source code: search for `trackEvent`.
+The Windows app only sends `tip_started`, `tip_process_started`, `tip_process_succeeded` (with the number of tips) and `tip_process_failed`.
+
+The app does **not** send the selected text, tip labels or values, URLs, provider script output or errors, file paths, your name, email address, or any device identifier. You can check this in the source code: search for `trackEvent` in the Mac app and `Track(` in the Windows app.
 
 
 What happens to the events
@@ -42,13 +44,13 @@ We run Aptabase on our own server, so the events aren't sent to Aptabase the com
 * Processes your IP address and user agent in memory to create a pseudonymous identifier that changes every day, and never stores them
 * Doesn't collect device identifiers such as a device ID, hostname or hardware identifier
 
-Because the data can't be linked to you, we can't find or delete events sent from your Mac.
+Because the data can't be linked to you, we can't find or delete events sent from your computer.
 
 
 Crash reports
 --------------
 
-When the app crashes or hits an unexpected error, it sends a report with [Sentry](https://github.com/getsentry/sentry-cocoa) so that we can fix it. A report contains:
+Only the Mac app sends crash reports. When it crashes or hits an unexpected error, it sends a report with [Sentry](https://github.com/getsentry/sentry-cocoa) so that we can fix it. A report contains:
 
 * The kind of crash or error, and the stack trace: which functions in the app were running
 * The app version and build number, and whether it came from the Mac App Store or GitHub Releases
@@ -67,13 +69,14 @@ The version of the app from GitHub Releases updates itself. To do that, it downl
 
 You can turn off the automatic check in **Settings > General**. The app then only checks when you choose **Check for Updates…** from the menu bar icon.
 
-The version from the Mac App Store doesn't check for updates; the App Store updates it.
+The version from the Mac App Store doesn't check for updates; the App Store updates it. The Windows app doesn't check for updates either.
 
 
 What this policy covers
 ------------------------
 
-* The app: ProgrammableTooltip.app
+* The Mac app: ProgrammableTooltip.app
+* The Windows app: ProgrammableTooltip.exe
 
 
 What this policy doesn't cover

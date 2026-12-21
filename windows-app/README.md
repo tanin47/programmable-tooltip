@@ -18,7 +18,9 @@ What works
 * The arrow keys, Return and Escape in the tooltip, and a light or dark look that follows Windows.
 * AI chat with Claude Code or Codex, as a built-in tip or from `ai_chat` items, and chats run by the provider script (see [AI chat](#ai-chat)).
 
-Not yet: localization, analytics, crash reporting and updates.
+* Anonymous usage events, the same as the Mac app's `tip_started` and `tip_process_*` events, sent only by a build made with an Aptabase app key (see [Analytics](../DEVELOP.md#analytics-1)).
+
+Not yet: localization, crash reporting and updates.
 
 
 
