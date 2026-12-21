@@ -291,7 +291,8 @@ The [Release](#direct-download) workflow's `windows` jobs build the installer fo
 
 1. The version is the tag without its `v`, e.g. `5.3.0` for `v5.3.0`. The Windows app has no version of its own to match. The job fails if the tag isn't `v<major>.<minor>.<patch>`.
 2. `installer/build-installer.ps1 -Sign` signs the app, the uninstaller and the installer with SSL.com's [CodeSignTool](https://www.ssl.com/guide/esigner-codesigntool-command-guide/), through `installer/sign.ps1`. CodeSignTool reports success even when signing fails, so the script checks what it prints and that Windows sees a valid signature.
-3. The job checks the signatures again and attaches `ProgrammableTooltip-<version>-<arch>-Setup.exe` to the release.
+3. The job checks the signatures again and makes the update feed, `appcast-windows-<arch>.xml`, with its signature, `appcast-windows-<arch>.xml.signature` (see [Windows updates](#windows-updates)).
+4. It attaches `ProgrammableTooltip-<version>-<arch>-Setup.exe` and the feed to the release.
 
 The installers are built with the `APTABASE_APP_KEY` and `SENTRY_DSN` secrets (see [Analytics](#analytics-1) and [Crash reporting](#crash-reporting-1)). Signing needs these repository secrets, the same as Superintendent's:
 
@@ -301,7 +302,24 @@ The installers are built with the `APTABASE_APP_KEY` and `SENTRY_DSN` secrets (s
 | `SSL_COM_PASSWORD` | Its password |
 | `SSL_COM_TOTP_SECRET` | The secret of the account's eSigner one-time passwords, so signing needs no prompt |
 
+Signing the update feed needs the `NETSPARKLE_PRIVATE_KEY` secret (see [Windows updates](#windows-updates)).
+
 To sign on your own PC, unpack CodeSignTool, set `CODESIGN_TOOL_DIR` to its folder and the three variables above, and add `-Sign`.
+
+### Windows updates
+
+The installers from the Release workflow update themselves with [NetSparkle](https://github.com/NetSparkleUpdater/NetSparkle), the .NET take on Sparkle. Only a build made with the `AUTO_UPDATE` environment variable set to `true` has the updater (`AppUpdater.cs`), which the workflow sets; a debug build, or an installer from a pull request, never replaces itself with the release.
+
+* Tip checks `https://github.com/tanin47/programmable-tooltip/releases/latest/download/appcast-windows-<arch>.xml` a few seconds after it starts and then once a day, and when the person picks **Check for Updates…** from its menu. As on the Mac, the feed is only there for the latest release that isn't a draft or a pre-release. There's no switch for the automatic check.
+* NetSparkle shows the release notes (the GitHub release's text) and offers to install, skip the version, or remind later. To install, it downloads the installer to `%LOCALAPPDATA%\ProgrammableTooltip\updates`, quits Tip, runs the installer with `/SILENT`, and starts Tip again.
+* The feed and each installer are signed with an Ed25519 key. Tip has the public key (`PublicKey` in `AppUpdater.cs`, and `SPARKLE_PUBLIC_KEY` in `release.yml`) and refuses a feed or an installer that isn't signed with its private half, the `NETSPARKLE_PRIVATE_KEY` repository secret. It's a different key from the Mac's.
+* Skipped versions and the time of the last check are in the registry, under `HKCU\Software\Tanin Na Nakorn\Programmable Tooltip`.
+
+The private key is backed up in the login keychain of the Mac that made it, as the generic password **NetSparkle private key for Programmable Tooltip Windows updates**. **Keep it**: without it, you can't publish an update that installed copies will accept. To read it, `security find-generic-password -s "NetSparkle private key for Programmable Tooltip Windows updates" -w`.
+
+To make a new key pair, which only copies installed after the change will accept, install the generator with `dotnet tool install --global NetSparkleUpdater.Tools.AppCastGenerator` and run `netsparkle-generate-appcast --generate-keys --key-path <folder>`. Put `NetSparkle_Ed25519.pub` in `AppUpdater.cs` and `release.yml`, and `gh secret set NETSPARKLE_PRIVATE_KEY < <folder>/NetSparkle_Ed25519.priv`.
+
+To try an update, build an installer with `AUTO_UPDATE=true` and a lower version than the latest release (`installer/build-installer.ps1 -Arch x64 -Version 5.0.0`), install it, and pick **Check for Updates…**. Its log, under **Show log**, has NetSparkle's messages, which start with `Updates:`.
 
 Use `-r win-arm64` for Windows on ARM.
 

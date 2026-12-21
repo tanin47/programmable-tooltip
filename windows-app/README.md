@@ -21,7 +21,9 @@ What works
 * Anonymous usage events, the same as the Mac app's `tip_started` and `tip_process_*` events, sent only by a build made with an Aptabase app key (see [Analytics](../DEVELOP.md#analytics-1)).
 * Crash reports with Sentry, sent only by a build made with a Sentry DSN (see [Crash reporting](../DEVELOP.md#crash-reporting-1)).
 
-Not yet: localization and updates.
+* Updates, with [NetSparkle](https://github.com/NetSparkleUpdater/NetSparkle), in the installers from GitHub Releases: Tip checks when it starts, once a day, and from **Check for Updates…** in its menu, and installs an update once you agree (see [Windows updates](../DEVELOP.md#windows-updates)).
+
+Not yet: localization.
 
 
 
