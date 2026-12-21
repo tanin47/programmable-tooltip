@@ -299,8 +299,59 @@ extension TipAppDelegate {
                 event.user = nil
                 event.serverName = nil
                 event.breadcrumbs = nil
+                CrashReportMasking.maskMessages(of: event)
                 return event
             }
+        }
+    }
+}
+
+/// Masks every error message in a crash report before it's sent, since a message could hold the selected text, a file
+/// path or the provider script's output. The kind of error and the stack trace stay, since they're the app's own code.
+/// The Windows app does the same (`CrashReportOptions.Mask` in `Tip.Core`); keep the two alike.
+enum CrashReportMasking {
+    static func maskMessages(of event: Event) {
+        if let message = event.message {
+            let masked = SentryMessage(formatted: mask(message.formatted))
+            masked.message = message.message.map(mask)
+            masked.params = message.params?.map(mask)
+            event.message = masked
+        }
+
+        for exception in event.exceptions ?? [] {
+            exception.value = exception.value.map(mask)
+            if let mechanism = exception.mechanism, let data = mechanism.data {
+                mechanism.data = data.mapValues { mask(String(describing: $0)) }
+            }
+        }
+    }
+
+    /// Keeps a message's shape but not its words: an ASCII letter becomes `A` or `a`, any digit or number `N`, and any
+    /// other letter `U` if it's uppercase, else `u` (including letters with no case, such as Thai or Chinese, and the
+    /// marks that go with them). Symbols, punctuation and whitespace stay as they are. For example,
+    /// `Can't open /Users/somchai/ไฟล์ 2.txt` becomes `Aaa'a aaaa /Aaaaa/aaaaaaa/uuuu N.aaa`.
+    ///
+    /// It goes by Unicode scalar, not by Character, so a letter and its marks become one letter each, as on Windows.
+    static func mask(_ text: String) -> String {
+        var masked = String.UnicodeScalarView()
+        for scalar in text.unicodeScalars {
+            masked.append(maskScalar(scalar))
+        }
+        return String(masked)
+    }
+
+    private static func maskScalar(_ scalar: Unicode.Scalar) -> Unicode.Scalar {
+        switch scalar.properties.generalCategory {
+        case .decimalNumber, .letterNumber, .otherNumber:
+            return "N"
+        case .uppercaseLetter, .titlecaseLetter:
+            return scalar.isASCII ? "A" : "U"
+        case .lowercaseLetter, .modifierLetter, .otherLetter:
+            return scalar.isASCII ? "a" : "u"
+        case .nonspacingMark, .spacingMark, .enclosingMark:
+            return "u"
+        default:
+            return scalar
         }
     }
 }

@@ -23,6 +23,7 @@ public partial class App : Application
     private BuiltInTipStore? _builtInTips;
     private FileScriptLog? _log;
     private Analytics? _analytics;
+    private IDisposable? _crashReporting;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -40,11 +41,14 @@ public partial class App : Application
             return;
         }
 
+        _crashReporting = CrashReporting.Start();
+
         var log = _log = new FileScriptLog(AppPaths.LogFolder);
         log.Info($"Starting Programmable Tooltip {typeof(App).Assembly.GetName().Version}.");
         DispatcherUnhandledException += (_, args) =>
         {
             log.Error($"Unhandled: {args.Exception}");
+            CrashReporting.Report(args.Exception);
             args.Handled = true;
         };
 
@@ -185,6 +189,8 @@ public partial class App : Application
         _singleInstance?.Dispose();
         // Send what's waiting, but don't hold up exiting for long.
         _analytics?.FlushAndStopAsync(TimeSpan.FromSeconds(2)).GetAwaiter().GetResult();
+        // Ends the session and sends what's waiting.
+        _crashReporting?.Dispose();
         base.OnExit(e);
     }
 }

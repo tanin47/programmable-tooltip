@@ -26,6 +26,11 @@
     <AssemblyMetadata Include="AptabaseAppKey" Value="$(APTABASE_APP_KEY)" />
   </ItemGroup>
 
+  <!-- Crash reports are only sent by a build made with a Sentry DSN: set SENTRY_DSN when building. See DEVELOP.md. -->
+  <ItemGroup Condition="'$(SENTRY_DSN)' != ''">
+    <AssemblyMetadata Include="SentryDSN" Value="$(SENTRY_DSN)" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Tip.Core\Tip.Core.csproj" />
   </ItemGroup>

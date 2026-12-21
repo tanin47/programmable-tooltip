@@ -50,16 +50,18 @@ Because the data can't be linked to you, we can't find or delete events sent fro
 Crash reports
 --------------
 
-Only the Mac app sends crash reports. When it crashes or hits an unexpected error, it sends a report with [Sentry](https://github.com/getsentry/sentry-cocoa) so that we can fix it. A report contains:
+When the app crashes or hits an unexpected error, it sends a report with Sentry's SDK (for the [Mac](https://github.com/getsentry/sentry-cocoa) and [Windows](https://github.com/getsentry/sentry-dotnet)) so that we can fix it. A report contains:
 
 * The kind of crash or error, and the stack trace: which functions in the app were running
 * The app version and build number, and whether it came from the Mac App Store or GitHub Releases
-* The macOS version, the Mac model and processor, and memory and disk space at the time
+* On a Mac, the macOS version, the Mac model and processor, and memory and disk space at the time. On Windows, the Windows and .NET versions and basic details of the processor and memory.
 * Your system locale and time zone
 
-To count how often the app crashes, it also sends a short note when it starts and stops, with a random installation ID that Sentry creates and keeps in the app's container. The ID isn't linked to you or your Mac.
+To count how often the app crashes, it also sends a short note when it starts and stops, with a random installation ID that Sentry creates and keeps on your computer: in the app's container on a Mac, and in `%LOCALAPPDATA%\Sentry` on Windows. The ID isn't linked to you or your computer.
 
-A report doesn't contain the selected text, tip labels or values, URLs, provider script output, file contents, your name, email address, or your Mac's name. The app turns off Sentry's breadcrumbs (a log of recent actions), so a report doesn't say what you did before the crash, and it doesn't add your IP address to the report.
+The app masks every error message before sending it: each letter becomes `A`, `a`, `U` or `u` and each digit `N`, keeping only symbols and spaces. So `Can't open C:\Users\Somchai\notes 2.txt` is sent as `Aaa'a aaaa A:\Aaaaa\Aaaaaaa\aaaaa N.aaa`.
+
+A report doesn't contain the selected text, tip labels or values, URLs, provider script output, file contents, your name, email address, or your computer's name. The app turns off Sentry's breadcrumbs (a log of recent actions), so a report doesn't say what you did before the crash, and it doesn't add your IP address to the report.
 
 
 Update checks
