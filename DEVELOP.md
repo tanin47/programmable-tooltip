@@ -42,7 +42,7 @@ The app reports crashes and errors with [Sentry](https://github.com/getsentry/se
 SENTRY_DSN=https://<key>@<host>/<project> xcodebuild -scheme debug -skipPackagePluginValidation -skipMacroValidation build
 ```
 
-`TipAppDelegate.startCrashReporting()` sets Sentry up to send only crashes, errors and session counts: no performance tracing, no breadcrumbs, and no user or device name. Events are tagged with the environment `debug`, `app-store` or `direct`.
+`TipAppDelegate.startCrashReporting()` sets Sentry up to send only crashes, errors and session counts: no performance tracing, no breadcrumbs, and no user or device name. Its `beforeSend` masks every error message with `CrashReportMasking`, the same way as the [Windows app](#crash-reporting-1): letters become `A`, `a`, `U` or `u`, digits `N`, and symbols and whitespace stay. Events are tagged with the environment `debug`, `app-store` or `direct`.
 
 ### Code signing
 
@@ -251,6 +251,25 @@ On Windows, `dotnet run --project src/Tip.App`. The app has no window: look for 
 
 A Debug build never turns on starting at sign-in, or changes it, by itself; a Release build turns it on the first time it starts (when `%LOCALAPPDATA%\ProgrammableTooltip\settings.json` doesn't exist yet). Either can turn it on and off from **Settings**, which points the `Run` registry value at that build.
 
+### Analytics
+
+Like the Mac app, the Windows app sends anonymous usage events to `https://atb.superintendent.app` only when it's built with a self-hosted Aptabase app key (`A-SH-...`). Without one, analytics are off and nothing is sent; with any other kind of key, the app logs an error and sends nothing. Set the `APTABASE_APP_KEY` environment variable when building:
+
+```powershell
+$env:APTABASE_APP_KEY = 'A-SH-1234567890'
+dotnet build
+```
+
+The key ends up in the app's assembly metadata as `AptabaseAppKey`. The [Release](#windows-release) workflow builds the installers with the `APTABASE_APP_KEY` secret.
+
+Aptabase's .NET SDK needs .NET MAUI, so `Tip.Core/Analytics.cs` sends the events itself with Aptabase's API, the same way its SDKs do. It sends `tip_started`, and `tip_process_started`, `tip_process_succeeded` (with the number of tips) and `tip_process_failed` each time the provider script runs.
+
+### Crash reporting
+
+Like the Mac app, the Windows app reports crashes and errors with [Sentry's .NET SDK](https://github.com/getsentry/sentry-dotnet) only when it's built with a Sentry DSN, to whatever server the DSN names (Sentry, or a Sentry-compatible server such as GlitchTip). Set the `SENTRY_DSN` environment variable when building, as with the Aptabase key; it ends up in the assembly's metadata as `SentryDSN`. The [Release](#windows-release) workflow builds the installers with the `SENTRY_DSN` secret.
+
+`CrashReportOptions` (in `Tip.Core`, so it's tested) sends only crashes, errors and session counts: no tracing, no breadcrumbs, and no user or computer name. Events are tagged with the environment `debug` or `direct`. Before a report is sent, every error message in it is masked, since a message can hold the selected text or a file path: an ASCII letter becomes `A` or `a`, a digit `N`, any other letter `U` or `u` (`u` for letters with no case, such as Thai), and symbols and whitespace stay. The exception's type and stack trace stay as they are. Besides what Sentry catches itself, an exception that reaches the WPF dispatcher is reported, and then ignored so the app keeps running.
+
 ### Installer
 
 On Windows, with [Inno Setup](https://jrsoftware.org/isdl.php) 6.3 or later (`winget install JRSoftware.InnoSetup`):
@@ -274,7 +293,7 @@ The [Release](#direct-download) workflow's `windows` jobs build the installer fo
 2. `installer/build-installer.ps1 -Sign` signs the app, the uninstaller and the installer with SSL.com's [CodeSignTool](https://www.ssl.com/guide/esigner-codesigntool-command-guide/), through `installer/sign.ps1`. CodeSignTool reports success even when signing fails, so the script checks what it prints and that Windows sees a valid signature.
 3. The job checks the signatures again and attaches `ProgrammableTooltip-<version>-<arch>-Setup.exe` to the release.
 
-It needs these repository secrets, the same as Superintendent's:
+The installers are built with the `APTABASE_APP_KEY` and `SENTRY_DSN` secrets (see [Analytics](#analytics-1) and [Crash reporting](#crash-reporting-1)). Signing needs these repository secrets, the same as Superintendent's:
 
 | Secret | What it is |
 | --- | --- |

@@ -10,4 +10,8 @@
     <InternalsVisibleTo Include="Tip.Core.Tests" />
   </ItemGroup>
 
+  <ItemGroup>
+    <PackageReference Include="Sentry" Version="7.1.0" />
+  </ItemGroup>
+
 </Project>

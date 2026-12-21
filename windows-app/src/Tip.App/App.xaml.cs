@@ -1,3 +1,4 @@
+using System.Reflection;
 using System.Windows;
 using Tip.App.Chat;
 using Tip.Core;
@@ -21,6 +22,8 @@ public partial class App : Application
     private SettingsWindow? _settingsWindow;
     private BuiltInTipStore? _builtInTips;
     private FileScriptLog? _log;
+    private Analytics? _analytics;
+    private IDisposable? _crashReporting;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -38,13 +41,19 @@ public partial class App : Application
             return;
         }
 
+        _crashReporting = CrashReporting.Start();
+
         var log = _log = new FileScriptLog(AppPaths.LogFolder);
         log.Info($"Starting Programmable Tooltip {typeof(App).Assembly.GetName().Version}.");
         DispatcherUnhandledException += (_, args) =>
         {
             log.Error($"Unhandled: {args.Exception}");
+            CrashReporting.Report(args.Exception);
             args.Handled = true;
         };
+
+        var analytics = _analytics = StartAnalytics(log);
+        analytics.Track("tip_started");
 
         var store = new SettingsStore(AppPaths.SettingsFile, log);
         var isFirstLaunch = !store.Exists;
@@ -70,7 +79,8 @@ public partial class App : Application
             log,
             () => hotkey.Current?.ToString() ?? "the shortcut",
             OpenSettings,
-            tip => OpenChat(chats, tip));
+            tip => OpenChat(chats, tip),
+            analytics);
         hotkey.Pressed += async (_, _) => await controller.OpenAsync();
 
         SetUpStartAtSignIn(isFirstLaunch);
@@ -103,6 +113,24 @@ public partial class App : Application
                 warning: true,
                 onClick: () => OpenSettings());
         }
+    }
+
+    /// <summary>
+    /// Analytics are only sent by a build made with an Aptabase app key (APTABASE_APP_KEY at build time, kept in the
+    /// assembly's metadata). Without one, every Track is a no-op. See PRIVACY_POLICY for what's sent.
+    /// </summary>
+    private static Analytics StartAnalytics(IScriptLog log)
+    {
+        var assembly = typeof(App).Assembly;
+        var appKey = assembly.GetCustomAttributes<AssemblyMetadataAttribute>()
+            .FirstOrDefault(a => a.Key == "AptabaseAppKey")?.Value;
+        var version = assembly.GetName().Version?.ToString(3) ?? "0.0.0";
+#if DEBUG
+        const bool isDebug = true;
+#else
+        const bool isDebug = false;
+#endif
+        return new Analytics(appKey, AnalyticsSystemProps.ForThisPc(version, isDebug), log);
     }
 
     /// <summary>
@@ -159,6 +187,10 @@ public partial class App : Application
         _hotkey?.Dispose();
         _tray?.Dispose();
         _singleInstance?.Dispose();
+        // Send what's waiting, but don't hold up exiting for long.
+        _analytics?.FlushAndStopAsync(TimeSpan.FromSeconds(2)).GetAwaiter().GetResult();
+        // Ends the session and sends what's waiting.
+        _crashReporting?.Dispose();
         base.OnExit(e);
     }
 }

@@ -16,6 +16,7 @@ public sealed class TooltipController
     private readonly Func<string> _shortcutName;
     private readonly Action<SettingsTab> _openSettings;
     private readonly Action<TipItem> _openChat;
+    private readonly Analytics _analytics;
 
     private TooltipWindow? _window;
     private CapturedSelection? _selection;
@@ -28,7 +29,8 @@ public sealed class TooltipController
         IScriptLog log,
         Func<string> shortcutName,
         Action<SettingsTab> openSettings,
-        Action<TipItem> openChat)
+        Action<TipItem> openChat,
+        Analytics analytics)
     {
         _tipper = tipper;
         _reader = reader;
@@ -36,6 +38,7 @@ public sealed class TooltipController
         _shortcutName = shortcutName;
         _openSettings = openSettings;
         _openChat = openChat;
+        _analytics = analytics;
     }
 
     public async Task OpenAsync()
@@ -88,6 +91,7 @@ public sealed class TooltipController
         var run = _run = new CancellationTokenSource();
 
         window.ShowLoading();
+        _analytics.Track("tip_process_started");
         IReadOnlyList<TipItem> tips;
         try
         {
@@ -96,6 +100,15 @@ public sealed class TooltipController
         catch (OperationCanceledException)
         {
             return;
+        }
+
+        if (IsFailure(tips))
+        {
+            _analytics.Track("tip_process_failed");
+        }
+        else
+        {
+            _analytics.Track("tip_process_succeeded", new Dictionary<string, object> { ["items"] = TipCount(tips) });
         }
 
         if (run.IsCancellationRequested || window.CloseReason is not null)
@@ -120,6 +133,14 @@ public sealed class TooltipController
 
         window.ShowTips(tips);
     }
+
+    /// <summary>The provider script couldn't run or failed: Tipper shows that as the only item, a notice.</summary>
+    private static bool IsFailure(IReadOnlyList<TipItem> tips) =>
+        tips is [{ Type: TipType.SpecialNotice, Notice: NoticeAction.OpenLog or NoticeAction.OpenProgrammableTipsSettings }];
+
+    /// <summary>"No tips" is a notice too, but it's 0 tips, not a failure.</summary>
+    private static int TipCount(IReadOnlyList<TipItem> tips) =>
+        tips.Count(t => t.Type != TipType.SpecialNotice);
 
     private async Task PickAsync(TooltipWindow window, TipItem tip)
     {
