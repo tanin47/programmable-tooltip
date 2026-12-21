@@ -71,7 +71,9 @@ The version of the app from GitHub Releases updates itself. To do that, it downl
 
 You can turn off the automatic check in **Settings > General**. The app then only checks when you choose **Check for Updates…** from the menu bar icon.
 
-The version from the Mac App Store doesn't check for updates; the App Store updates it. The Windows app doesn't check for updates either.
+The version from the Mac App Store doesn't check for updates; the App Store updates it.
+
+The Windows app from GitHub Releases updates itself the same way: it checks GitHub when it starts and once a day, and when you choose **Check for Updates…** from its notification area icon. It has no switch for the automatic check.
 
 
 What this policy covers

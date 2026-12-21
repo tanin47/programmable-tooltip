@@ -14,7 +14,8 @@ public sealed class TrayIcon : IDisposable
     /// <summary>What clicking the last notification does, if anything.</summary>
     private Action? _onNotificationClicked;
 
-    public TrayIcon(IScriptLog log, Action openSettings)
+    /// <param name="checkForUpdates">Null in a build that doesn't update itself.</param>
+    public TrayIcon(IScriptLog log, Action openSettings, Action? checkForUpdates)
     {
         _log = log;
 
@@ -27,6 +28,11 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add("Open the provider script folder", null, (_, _) => AppPaths.OpenFolder(AppPaths.ProviderFolder));
         menu.Items.Add("Install the example provider script", null, (_, _) => InstallExampleProvider());
         menu.Items.Add("Show log", null, (_, _) => AppPaths.OpenFolder(AppPaths.LogFolder));
+        if (checkForUpdates is not null)
+        {
+            menu.Items.Add("Check for Updates…", null, (_, _) => checkForUpdates());
+        }
+
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Quit Programmable Tooltip", null, (_, _) => Application.Current.Shutdown());
 
