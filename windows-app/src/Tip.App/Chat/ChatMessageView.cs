@@ -32,6 +32,12 @@ public sealed partial class ChatMessageView
     private RichTextBox? _markdown;
     private Panel? _permissionButtons;
 
+    /// <summary>Whether a long message of yours shows all of it, kept when the message is drawn again.</summary>
+    private bool _userExpanded;
+
+    /// <summary>A message of yours longer than this many lines shows only these, with "Show more" under them.</summary>
+    private const int CollapsedUserLines = 8;
+
     public ChatMessageView(ChatMessage message, ChatConversation chat, string agentName)
     {
         _message = message;
@@ -100,15 +106,48 @@ public sealed partial class ChatMessageView
         UpdateRunning(_chat.IsRunning);
     }
 
-    private Border UserView() => new()
+    private Border UserView()
     {
-        HorizontalAlignment = HorizontalAlignment.Right,
-        Margin = new Thickness(48, 0, 0, 0),
-        Padding = new Thickness(10, 6, 10, 6),
-        CornerRadius = new CornerRadius(8),
-        Background = UserBackground,
-        Child = SelectableText(_message.Text),
-    };
+        var text = new CollapsibleDecorator
+        {
+            CollapsedLines = CollapsedUserLines,
+            IsExpanded = _userExpanded,
+            Child = SelectableText(_message.Text),
+        };
+
+        var toggle = LinkButton(ShowMoreGlyph, "Show more");
+        // A TextBox draws its text 2 pixels in from its left edge.
+        toggle.Margin = new Thickness(TextBoxInset, 4, 0, 0);
+        toggle.Visibility = Visibility.Collapsed;
+        void ShowToggle()
+        {
+            toggle.Visibility = text.IsOverflowing ? Visibility.Visible : Visibility.Collapsed;
+            toggle.Content = text.IsExpanded
+                ? IconAndText(ShowLessGlyph, "Show less")
+                : IconAndText(ShowMoreGlyph, "Show more");
+            AutomationProperties.SetName(toggle, text.IsExpanded ? "Show less of your message" : "Show all of your message");
+        }
+
+        text.OverflowChanged += (_, _) => ShowToggle();
+        toggle.Click += (_, _) =>
+        {
+            text.IsExpanded = _userExpanded = !text.IsExpanded;
+            ShowToggle();
+        };
+
+        var panel = new StackPanel();
+        panel.Children.Add(text);
+        panel.Children.Add(toggle);
+        return new Border
+        {
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Margin = new Thickness(48, 0, 0, 0),
+            Padding = new Thickness(10, 6, 10, 6),
+            CornerRadius = new CornerRadius(8),
+            Background = UserBackground,
+            Child = panel,
+        };
+    }
 
     private StackPanel AssistantView()
     {
@@ -125,6 +164,8 @@ public sealed partial class ChatMessageView
         DrawMarkdown();
 
         var copy = LinkButton(CopyGlyph, "Copy");
+        // Line up with the reply's text, which a RichTextBox draws a few pixels in from its edge.
+        copy.Margin = new Thickness(RichTextBoxInset, 8, 0, 0);
         copy.ToolTip = "Copy the reply";
         AutomationProperties.SetName(copy, "Copy the reply");
         copy.Click += (_, _) =>
@@ -347,6 +388,20 @@ public sealed partial class ChatMessageView
     private const string CopyGlyph = "\uE8C8";
 
     private const string CopiedGlyph = "\uE73E";
+
+    /// <summary>ChevronDown and ChevronUp.</summary>
+    private const string ShowMoreGlyph = "\uE70D";
+
+    private const string ShowLessGlyph = "\uE70E";
+
+    /// <summary>
+    /// How far in from its left edge a RichTextBox draws its text. It sets its document's PagePadding to 5,0,5,0
+    /// whatever the document asks for, and Padding = 0 doesn't remove it.
+    /// </summary>
+    private const double RichTextBoxInset = 5;
+
+    /// <summary>How far in from its left edge a TextBox draws its text, even with no padding.</summary>
+    private const double TextBoxInset = 2;
 
     private static readonly FontFamily IconFont = new("Segoe Fluent Icons, Segoe MDL2 Assets");
 
