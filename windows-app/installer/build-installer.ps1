@@ -68,10 +68,13 @@ $arguments = @(
     "/DOutputDir=$distDir"
 )
 if ($Sign) {
-    # Inno Setup runs this for the uninstaller and the installer, with $f the quoted file and $q a quote.
+    # Inno Setup runs this for the uninstaller and the installer, with $f the quoted file and $q a quote. It runs the
+    # PowerShell that runs this script: it inherits this one's PSModulePath, and Windows PowerShell given
+    # PowerShell 7's can't load Get-AuthenticodeSignature.
     $signScript = Join-Path $installer 'sign.ps1'
+    $powershell = (Get-Process -Id $PID).Path
     $arguments += '/DSign'
-    $arguments += "/Stipsign=`$qpowershell.exe`$q -NoProfile -ExecutionPolicy Bypass -File `$q$signScript`$q `$f"
+    $arguments += "/Stipsign=`$q$powershell`$q -NoProfile -ExecutionPolicy Bypass -File `$q$signScript`$q `$f"
 }
 
 Write-Host "Building the installer with $iscc"
