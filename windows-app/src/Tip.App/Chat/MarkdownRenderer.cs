@@ -264,8 +264,10 @@ public static class MarkdownRenderer
                 auto.Inlines.Add(new Run(autolink.Url));
                 return auto;
 
-            case LineBreakInline lineBreak:
-                return lineBreak.IsHard ? new LineBreak() : new Run(" ");
+            // Markdown joins a line that the next one continues into one line, with a space. Agents mean each line
+            // as a line, e.g. an address or a short list without markers, so keep it, like the Mac app does.
+            case LineBreakInline:
+                return new LineBreak();
 
             case HtmlEntityInline entity:
                 return new Run(entity.Transcoded.ToString());
