@@ -24,13 +24,27 @@ foreach ($name in 'CODESIGN_TOOL_DIR', 'SSL_COM_USERNAME', 'SSL_COM_PASSWORD', '
 
 $File = (Resolve-Path $File).Path
 
+# CodeSignTool picks the kind of signature by the file's extension and refuses others, such as the uninst.e32.tmp that
+# Inno Setup asks to sign for the uninstaller. Sign a copy named .exe then, and copy it back.
+$extension = [IO.Path]::GetExtension($File).ToLowerInvariant()
+$copyDir = $null
+if ($extension -in '.exe', '.dll', '.msi', '.sys', '.cab', '.ps1') {
+    $target = $File
+}
+else {
+    $copyDir = Join-Path ([IO.Path]::GetTempPath()) ([IO.Path]::GetRandomFileName())
+    New-Item -ItemType Directory -Path $copyDir | Out-Null
+    $target = Join-Path $copyDir 'unsigned.exe'
+    Copy-Item -LiteralPath $File -Destination $target
+}
+
 # CodeSignTool.bat finds its Java and jars relative to its own folder. Windows PowerShell turns what a program prints
 # on stderr into errors, which 'Stop' would end the script on, so let it print; the checks below decide.
 Push-Location $env:CODESIGN_TOOL_DIR
 $ErrorActionPreference = 'Continue'
 try {
     $output = & cmd.exe /c CodeSignTool.bat sign `
-        "-input_file_path=$File" `
+        "-input_file_path=$target" `
         "-username=$env:SSL_COM_USERNAME" `
         "-password=$env:SSL_COM_PASSWORD" `
         "-totp_secret=$env:SSL_COM_TOTP_SECRET" `
@@ -48,10 +62,16 @@ if ($status -ne 0 -or $output -notmatch 'Code signed successfully') {
     exit 1
 }
 
-$signature = Get-AuthenticodeSignature $File
+# Windows only checks the signature of a file whose extension it knows, so check the copy before copying it back.
+$signature = Get-AuthenticodeSignature $target
 if ($signature.Status -ne 'Valid') {
     Write-Error "$File isn't signed after signing: $($signature.StatusMessage)"
     exit 1
+}
+
+if ($copyDir) {
+    Copy-Item -LiteralPath $target -Destination $File -Force
+    Remove-Item -Recurse -Force $copyDir
 }
 
 Write-Host "Signed $File by $($signature.SignerCertificate.Subject)"
