@@ -331,6 +331,36 @@ final class TipUITests: XCTestCase {
         XCTAssertEqual(collapsedHeight, message.frame.height, accuracy: 1)
     }
 
+    func testChatFollowsALongReplyToItsEnd() {
+        launch(withName: "chat_provider")
+        popovers.click(rowIndex: 0)
+
+        let window = app.windows["Revise TestInput"]
+        XCTAssertTrue(window.waitForExistence(timeout: 5))
+        let reply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 0)
+        waitFor(reply, "value == 'Revised TestInput'", timeout: 5)
+
+        let input = window.textViews["chat-input"]
+        input.click()
+        input.typeText("stream\r")
+
+        let streamedReply = window.textViews.matching(identifier: "chat-reply").element(boundBy: 1)
+        waitFor(streamedReply, "value CONTAINS 'Streamed line 40'", timeout: 10)
+        XCTAssertTrue(window.buttons["chat-send"].waitForExistence(timeout: 3))
+
+        // The copy button shows up when the reply ends, and the chat scrolls to show all of it.
+        let copy = window.buttons.matching(identifier: "chat-copy").element(boundBy: 1)
+        XCTAssertTrue(copy.waitForExistence(timeout: 3))
+        let scrollView = window.scrollViews.firstMatch
+        waitUntil(
+            NSPredicate { _, _ in scrollView.frame.contains(copy.frame) },
+            copy,
+            timeout: 3,
+            file: #filePath,
+            line: #line
+        )
+    }
+
     func testChatStopsFollowingTheReplyAfterScrollingUp() {
         launch(withName: "chat_provider")
         popovers.click(rowIndex: 0)
