@@ -90,8 +90,15 @@ struct ChatView: View {
                         contentHeight: geometry.contentSize.height
                     )
                 } action: { old, new in
-                    // When the content grows, e.g. with more of the reply, it isn't you scrolling away.
-                    guard new.contentHeight == old.contentHeight || !isAtBottom else { return }
+                    if new.contentHeight != old.contentHeight && isAtBottom {
+                        // When the content grows, it isn't you scrolling away, so keep following it. The messages
+                        // don't always change when it grows, e.g. the reply's text view gets taller after it's laid
+                        // out, and the copy button shows up when the reply ends.
+                        if new.distanceFromBottom > 0.5 {
+                            reader.scrollTo("bottom", anchor: .bottom)
+                        }
+                        return
+                    }
                     isAtBottom = new.distanceFromBottom <= Self.bottomTolerance
                 }
                 .onChange(of: presenter.messages) { old, new in
