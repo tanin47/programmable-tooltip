@@ -24,6 +24,7 @@ public partial class App : Application
     private FileScriptLog? _log;
     private Analytics? _analytics;
     private IDisposable? _crashReporting;
+    private AppUpdater? _updater;
 
     protected override void OnStartup(StartupEventArgs e)
     {
@@ -59,7 +60,8 @@ public partial class App : Application
         var isFirstLaunch = !store.Exists;
         var hotkey = _hotkey = new HotkeyListener();
         var settings = _settings = new SettingsService(store, hotkey, log);
-        var tray = _tray = new TrayIcon(() => OpenSettings());
+        var updater = _updater = AppUpdater.Start(log);
+        var tray = _tray = new TrayIcon(() => OpenSettings(), updater is null ? null : updater.CheckForUpdates);
         settings.Changed += (_, _) => tray.ShowShortcut(hotkey.Current);
 
         var lookup = new SystemCommandLookup();
@@ -184,6 +186,7 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        _updater?.Dispose();
         _hotkey?.Dispose();
         _tray?.Dispose();
         _singleInstance?.Dispose();

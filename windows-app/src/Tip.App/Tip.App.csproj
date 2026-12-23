@@ -31,6 +31,11 @@
     <AssemblyMetadata Include="SentryDSN" Value="$(SENTRY_DSN)" />
   </ItemGroup>
 
+  <!-- Only a build made with AUTO_UPDATE=true updates itself, as the Release workflow's installers are. See DEVELOP.md. -->
+  <ItemGroup Condition="'$(AUTO_UPDATE)' == 'true'">
+    <AssemblyMetadata Include="AutoUpdate" Value="true" />
+  </ItemGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Tip.Core\Tip.Core.csproj" />
   </ItemGroup>
@@ -42,6 +47,7 @@
 
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.6.0" />
+    <PackageReference Include="NetSparkleUpdater.UI.WPF" Version="3.1.0" />
   </ItemGroup>
 
 </Project>

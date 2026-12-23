@@ -3,7 +3,7 @@ Programmable Tooltip for Windows
 
 **Work in progress.** This is the first version of the Windows app. Each GitHub release has a signed installer for x64 and ARM64, `ProgrammableTooltip-<version>-<arch>-Setup.exe`. To build it, see [Windows app in DEVELOP.md](../DEVELOP.md#windows-app).
 
-Select text in any app, press `Ctrl+Shift+7`, and Tip shows the tips from your provider script next to the selection. It runs in the notification area. Its menu opens Settings and the log, and quits. Double-click the icon to open Settings.
+Select text in any app, press `Ctrl+Shift+7`, and Tip shows the tips from your provider script next to the selection. It runs in the notification area. Its menu opens Settings and the log, checks for updates, and quits. Double-click the icon to open Settings.
 
 
 What works
@@ -21,7 +21,9 @@ What works
 * Anonymous usage events, the same as the Mac app's `tip_started` and `tip_process_*` events, sent only by a build made with an Aptabase app key (see [Analytics](../DEVELOP.md#analytics-1)).
 * Crash reports with Sentry, sent only by a build made with a Sentry DSN (see [Crash reporting](../DEVELOP.md#crash-reporting-1)).
 
-Not yet: localization and updates.
+* Updates, with [NetSparkle](https://github.com/NetSparkleUpdater/NetSparkle), in the installers from GitHub Releases: Tip checks when it starts, once a day, and from **Check for Updates…** in its menu, and installs an update once you agree (see [Windows updates](../DEVELOP.md#windows-updates)).
+
+Not yet: localization.
 
 
 

@@ -13,7 +13,8 @@ public sealed class TrayIcon : IDisposable
     /// <summary>What clicking the last notification does, if anything.</summary>
     private Action? _onNotificationClicked;
 
-    public TrayIcon(Action openSettings)
+    /// <param name="checkForUpdates">Null in a build that doesn't update itself.</param>
+    public TrayIcon(Action openSettings, Action? checkForUpdates)
     {
         _hint = new Forms.ToolStripMenuItem { Enabled = false };
 
@@ -22,6 +23,11 @@ public sealed class TrayIcon : IDisposable
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Settings…", null, (_, _) => openSettings());
         menu.Items.Add("Show log", null, (_, _) => AppPaths.OpenFolder(AppPaths.LogFolder));
+        if (checkForUpdates is not null)
+        {
+            menu.Items.Add("Check for Updates…", null, (_, _) => checkForUpdates());
+        }
+
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Quit Programmable Tooltip", null, (_, _) => Application.Current.Shutdown());
 

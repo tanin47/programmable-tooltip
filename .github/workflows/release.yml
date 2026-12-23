@@ -143,6 +143,8 @@ jobs:
           SSL_COM_TOTP_SECRET: ${{ secrets.SSL_COM_TOTP_SECRET }}
           APTABASE_APP_KEY: ${{ secrets.APTABASE_APP_KEY }}
           SENTRY_DSN: ${{ secrets.SENTRY_DSN }}
+          # Turns on checking for updates, which only these installers have.
+          AUTO_UPDATE: 'true'
         run: installer/build-installer.ps1 -Arch ${{ matrix.arch }} -Version $env:VERSION -Sign
 
       - name: Verify the signatures
@@ -154,8 +156,50 @@ jobs:
             Write-Host "$file is signed by $($signature.SignerCertificate.Subject)"
           }
 
-      - name: Attach the installer to the release
+      # The feed that tells installed copies of this architecture about the release, with the release notes. The
+      # feed and the installer are both signed with the NetSparkle key. See "Windows updates" in DEVELOP.md.
+      - name: Make the update feed
         env:
           GH_TOKEN: ${{ github.token }}
           RELEASE_TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload $env:RELEASE_TAG (Get-Item build/${{ matrix.arch }}/dist/*-Setup.exe).FullName --clobber
+          SPARKLE_PRIVATE_KEY: ${{ secrets.NETSPARKLE_PRIVATE_KEY }}
+          # The same as PublicKey in AppUpdater.cs.
+          SPARKLE_PUBLIC_KEY: YB+Mt3XrHaeagUZXSYj75fAh90RRZQSpMYbmgtamUb8=
+        run: |
+          if (-not $env:SPARKLE_PRIVATE_KEY) { Write-Error "The NETSPARKLE_PRIVATE_KEY secret isn't set"; exit 1 }
+          $tools = "$env:RUNNER_TEMP\netsparkle"
+          dotnet tool install NetSparkleUpdater.Tools.AppCastGenerator --version 2.9.0 --tool-path $tools
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $notes = "$env:RUNNER_TEMP\release-notes"
+          New-Item -ItemType Directory -Force -Path $notes | Out-Null
+          gh release view $env:RELEASE_TAG --json body --jq .body | Out-File -Encoding utf8 "$notes\$env:VERSION.md"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+          $dist = "build/${{ matrix.arch }}/dist"
+          $feed = "appcast-windows-${{ matrix.arch }}"
+          & "$tools\netsparkle-generate-appcast.exe" `
+            --single-file (Get-Item "$dist/*-Setup.exe").FullName `
+            --file-version $env:VERSION `
+            --os windows `
+            --product-name "Programmable Tooltip" `
+            --base-url "https://github.com/tanin47/programmable-tooltip/releases/download/$env:RELEASE_TAG" `
+            --link-tag "https://github.com/tanin47/programmable-tooltip/releases/latest/download/$feed.xml" `
+            --change-log-path $notes `
+            --appcast-output-directory $dist `
+            --output-file-name $feed `
+            --human-readable true
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          foreach ($file in "$dist/$feed.xml", "$dist/$feed.xml.signature") {
+            if (-not (Test-Path $file)) { Write-Error "$file wasn't made"; exit 1 }
+          }
+          Get-Content "$dist/$feed.xml"
+
+      - name: Attach the installer and the update feed to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          RELEASE_TAG: ${{ github.event.release.tag_name }}
+        run: |
+          $dist = "build/${{ matrix.arch }}/dist"
+          $files = @((Get-Item "$dist/*-Setup.exe").FullName) + (Get-Item "$dist/appcast-windows-*").FullName
+          gh release upload $env:RELEASE_TAG @files --clobber
