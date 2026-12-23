@@ -14,8 +14,9 @@
         FontFamily="Segoe UI Variable Text, Segoe UI"
         FontSize="13">
 
-    <!-- The margin leaves room for the shadow. -->
+    <!-- The margin leaves room for the shadow. Hidden until Reveal fades it in. -->
     <Border x:Name="Root"
+            Opacity="0"
             Margin="12"
             Padding="4"
             CornerRadius="8"
@@ -23,6 +24,9 @@
             Background="{DynamicResource TipBackground}"
             BorderBrush="{DynamicResource TipBorder}"
             TextElement.Foreground="{DynamicResource TipForeground}">
+        <Border.RenderTransform>
+            <TranslateTransform x:Name="RootOffset" />
+        </Border.RenderTransform>
         <Border.Effect>
             <DropShadowEffect BlurRadius="16" ShadowDepth="3" Opacity="0.3" />
         </Border.Effect>
