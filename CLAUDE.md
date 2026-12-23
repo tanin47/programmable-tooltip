@@ -11,3 +11,7 @@
 ## Build and test
 
 See [DEVELOP.md](DEVELOP.md).
+
+## Release
+
+- Build a release or pre-release only from `main`. Merge the pull request with the changes, including the version bump, first; never build one from a pull request's branch.
