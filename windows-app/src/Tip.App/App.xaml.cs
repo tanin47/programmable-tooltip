@@ -61,7 +61,7 @@ public partial class App : Application
         var hotkey = _hotkey = new HotkeyListener();
         var settings = _settings = new SettingsService(store, hotkey, log);
         var updater = _updater = AppUpdater.Start(log);
-        var tray = _tray = new TrayIcon(log, () => OpenSettings(), updater is null ? null : updater.CheckForUpdates);
+        var tray = _tray = new TrayIcon(() => OpenSettings(), updater is null ? null : updater.CheckForUpdates);
         settings.Changed += (_, _) => tray.ShowShortcut(hotkey.Current);
 
         var lookup = new SystemCommandLookup();

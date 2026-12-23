@@ -3,7 +3,7 @@ Programmable Tooltip for Windows
 
 **Work in progress.** This is the first version of the Windows app. Each GitHub release has a signed installer for x64 and ARM64, `ProgrammableTooltip-<version>-<arch>-Setup.exe`. To build it, see [Windows app in DEVELOP.md](../DEVELOP.md#windows-app).
 
-Select text in any app, press `Ctrl+Shift+7`, and Tip shows the tips from your provider script next to the selection. It runs in the notification area. Its menu opens Settings, the provider script folder and the log, installs an example provider script, and quits. Double-click the icon to open Settings.
+Select text in any app, press `Ctrl+Shift+7`, and Tip shows the tips from your provider script next to the selection. It runs in the notification area. Its menu opens Settings and the log, checks for updates, and quits. Double-click the icon to open Settings.
 
 
 What works
@@ -107,7 +107,7 @@ Batch files (`provider.cmd`, `provider.bat`) aren't supported on purpose: cmd.ex
 
 `url` items must be URLs with a scheme, e.g. `https://` or `idea://`. Tip doesn't open file paths, which Windows would run if they're programs.
 
-The example, [`scripts/provider.ps1`](../scripts/provider.ps1), needs nothing installed. Install it from **Settings > Programmable Tips** or the tray menu. Tip never replaces a provider script you already have.
+The example, [`scripts/provider.ps1`](../scripts/provider.ps1), needs nothing installed. Install it from **Settings > Programmable Tips**, which also opens the provider script folder. Tip never replaces a provider script you already have.
 
 **Settings > Programmable Tips** opens the script in Notepad rather than with its default app, since opening a `.py` or `.js` file usually runs it.
 

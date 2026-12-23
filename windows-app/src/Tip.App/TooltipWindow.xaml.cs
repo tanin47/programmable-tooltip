@@ -3,6 +3,8 @@ using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Interop;
 using System.Windows.Media;
+using System.Windows.Media.Animation;
+using System.Windows.Threading;
 using Microsoft.Win32;
 using Tip.App.Native;
 using Tip.Core;
@@ -34,6 +36,21 @@ public partial class TooltipWindow : Window
     /// <summary>The selection, caret or mouse, in physical screen pixels.</summary>
     private readonly Rect _anchor;
 
+    /// <summary>
+    /// How long to wait for the tips before showing "Loading…". Most scripts answer sooner, so the tooltip opens
+    /// straight to the tips, without first showing "Loading…" and then changing size.
+    /// </summary>
+    private static readonly TimeSpan LoadingDelay = TimeSpan.FromMilliseconds(150);
+
+    /// <summary>How far the tooltip slides in from, toward the selection.</summary>
+    private const double RevealSlide = 6;
+
+    private DispatcherTimer? _loadingTimer;
+    private bool _revealed;
+
+    /// <summary>Whether the tooltip is above the selection, because there's no room below it.</summary>
+    private bool _placedAbove;
+
     public TooltipWindow(Rect anchor)
     {
         _anchor = anchor;
@@ -43,6 +60,7 @@ public partial class TooltipWindow : Window
         SourceInitialized += (_, _) => Place();
         SizeChanged += (_, _) => Place();
         Deactivated += (_, _) => CloseBy(TooltipCloseReason.LostFocus);
+        Closed += (_, _) => _loadingTimer?.Stop();
         PreviewKeyDown += OnPreviewKeyDown;
     }
 
@@ -56,6 +74,11 @@ public partial class TooltipWindow : Window
         LoadingText.Visibility = Visibility.Visible;
         List.Visibility = Visibility.Collapsed;
         StatusText.Visibility = Visibility.Collapsed;
+
+        if (!_revealed && _loadingTimer is null)
+        {
+            _loadingTimer = new DispatcherTimer(LoadingDelay, DispatcherPriority.Normal, (_, _) => Reveal(), Dispatcher);
+        }
     }
 
     public void ShowTips(IReadOnlyList<TipItem> tips)
@@ -72,6 +95,8 @@ public partial class TooltipWindow : Window
         {
             first.Focus();
         }
+
+        Reveal();
     }
 
     /// <summary>A short message under the items, e.g. "Copied".</summary>
@@ -79,6 +104,7 @@ public partial class TooltipWindow : Window
     {
         StatusText.Text = message;
         StatusText.Visibility = Visibility.Visible;
+        Reveal();
     }
 
     public void CloseBy(TooltipCloseReason reason)
@@ -90,6 +116,43 @@ public partial class TooltipWindow : Window
 
         CloseReason = reason;
         Close();
+    }
+
+    /// <summary>
+    /// Fades the tooltip in, sliding it a little away from the selection. It waits until the window has its size and
+    /// place, so the tooltip doesn't visibly jump or resize as it opens.
+    /// </summary>
+    private void Reveal()
+    {
+        if (_revealed)
+        {
+            return;
+        }
+
+        _revealed = true;
+        _loadingTimer?.Stop();
+
+        Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () =>
+        {
+            if (CloseReason is not null)
+            {
+                return;
+            }
+
+            // Respect "Animation effects" being off in Windows' settings.
+            if (!SystemParameters.ClientAreaAnimation)
+            {
+                Root.Opacity = 1;
+                return;
+            }
+
+            var ease = new CubicEase { EasingMode = EasingMode.EaseOut };
+            var duration = TimeSpan.FromMilliseconds(160);
+            Root.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, duration) { EasingFunction = ease });
+            RootOffset.BeginAnimation(
+                TranslateTransform.YProperty,
+                new DoubleAnimation(_placedAbove ? RevealSlide : -RevealSlide, 0, duration) { EasingFunction = ease });
+        });
     }
 
     private void OnPreviewKeyDown(object sender, KeyEventArgs e)
@@ -146,7 +209,8 @@ public partial class TooltipWindow : Window
 
         var x = (int)_anchor.Left - margin;
         var y = (int)_anchor.Bottom + gap - margin;
-        if (y + height > work.Bottom)
+        _placedAbove = y + height > work.Bottom;
+        if (_placedAbove)
         {
             y = (int)_anchor.Top - gap - height + margin;
         }

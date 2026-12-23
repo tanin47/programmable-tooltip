@@ -9,24 +9,19 @@ public sealed class TrayIcon : IDisposable
 {
     private readonly Forms.NotifyIcon _icon;
     private readonly Forms.ToolStripMenuItem _hint;
-    private readonly IScriptLog _log;
 
     /// <summary>What clicking the last notification does, if anything.</summary>
     private Action? _onNotificationClicked;
 
     /// <param name="checkForUpdates">Null in a build that doesn't update itself.</param>
-    public TrayIcon(IScriptLog log, Action openSettings, Action? checkForUpdates)
+    public TrayIcon(Action openSettings, Action? checkForUpdates)
     {
-        _log = log;
-
         _hint = new Forms.ToolStripMenuItem { Enabled = false };
 
         var menu = new Forms.ContextMenuStrip();
         menu.Items.Add(_hint);
         menu.Items.Add(new Forms.ToolStripSeparator());
         menu.Items.Add("Settings…", null, (_, _) => openSettings());
-        menu.Items.Add("Open the provider script folder", null, (_, _) => AppPaths.OpenFolder(AppPaths.ProviderFolder));
-        menu.Items.Add("Install the example provider script", null, (_, _) => InstallExampleProvider());
         menu.Items.Add("Show log", null, (_, _) => AppPaths.OpenFolder(AppPaths.LogFolder));
         if (checkForUpdates is not null)
         {
@@ -59,25 +54,6 @@ public sealed class TrayIcon : IDisposable
     {
         _onNotificationClicked = onClick;
         _icon.ShowBalloonTip(5000, title, message, warning ? Forms.ToolTipIcon.Warning : Forms.ToolTipIcon.Info);
-    }
-
-    private void InstallExampleProvider()
-    {
-        if (ProviderScriptFiles.Existing() is { } existing)
-        {
-            MessageBox.Show(
-                $"You already have a provider script:\n\n{existing}\n\nTip won't replace it. Rename or move it "
-                    + "first if you want the example.",
-                "Programmable Tooltip",
-                MessageBoxButton.OK,
-                MessageBoxImage.Information);
-            return;
-        }
-
-        var destination = ProviderScriptFiles.InstallExample();
-        _log.Info($"Installed the example provider script at {destination}.");
-        ShowNotification("Example installed", $"Select some text and try it. Edit {destination} to make it yours.");
-        AppPaths.OpenFolder(AppPaths.ProviderFolder);
     }
 
     public void Dispose()
