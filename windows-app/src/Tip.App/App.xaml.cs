@@ -59,7 +59,7 @@ public partial class App : Application
         var isFirstLaunch = !store.Exists;
         var hotkey = _hotkey = new HotkeyListener();
         var settings = _settings = new SettingsService(store, hotkey, log);
-        var tray = _tray = new TrayIcon(log, () => OpenSettings());
+        var tray = _tray = new TrayIcon(() => OpenSettings());
         settings.Changed += (_, _) => tray.ShowShortcut(hotkey.Current);
 
         var lookup = new SystemCommandLookup();
